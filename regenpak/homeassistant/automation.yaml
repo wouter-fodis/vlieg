@@ -1,0 +1,46 @@
+# Regenpak-lampen
+# Home Assistant: Instellingen > Automatiseringen > Nieuwe automatisering >
+# menu (drie puntjes) > Bewerken in YAML, en plak dit erin.
+# Vervang light.wiz_lamp_1 en light.wiz_lamp_2 door de namen van jouw WiZ-lampen.
+alias: Regenpak-lampen
+description: "08:30-18:00 aan; rood bij JA (regenpak aan), blauw bij NEE. Om 18:00 uit."
+mode: restart
+trigger:
+  - platform: time
+    at: "08:30:00"
+    id: aan
+  - platform: time
+    at: "18:00:00"
+    id: uit
+  - platform: state
+    entity_id: sensor.regenpak
+    id: kleur
+  - platform: homeassistant
+    event: start
+    id: kleur
+action:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: uit
+        sequence:
+          - service: light.turn_off
+            target:
+              entity_id:
+                - light.wiz_lamp_1
+                - light.wiz_lamp_2
+      - conditions:
+          - condition: time
+            after: "08:30:00"
+            before: "18:00:00"
+          - condition: template
+            value_template: "{{ states('sensor.regenpak') in ['JA', 'NEE'] }}"
+        sequence:
+          - service: light.turn_on
+            target:
+              entity_id:
+                - light.wiz_lamp_1
+                - light.wiz_lamp_2
+            data:
+              brightness_pct: 100
+              rgb_color: "{{ [255, 0, 0] if is_state('sensor.regenpak', 'JA') else [0, 0, 255] }}"

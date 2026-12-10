@@ -1,0 +1,30 @@
+# Regenpak-sensor voor Home Assistant
+# Plak dit in configuration.yaml en herstart Home Assistant.
+# Haalt elke 5 minuten de Buienradar-verwachting op voor je thuislocatie
+# en geeft JA of NEE, met dezelfde regel als de app:
+# regen boven 'licht' (0,5 mm/u) die langer dan 5 minuten duurt, de komende 2 uur.
+rest:
+  - resource_template: >-
+      https://gpsgadget.buienradar.nl/data/raintext?lat={{ state_attr('zone.home','latitude') | round(2) }}&lon={{ state_attr('zone.home','longitude') | round(2) }}
+    scan_interval: 300
+    timeout: 20
+    sensor:
+      - name: Regenpak
+        unique_id: regenpak_antwoord
+        icon: mdi:weather-pouring
+        value_template: >-
+          {% set licht = 0.5 %}{% set nodig = 2 %}{% set venster = 120 %}
+          {% set ns = namespace(run=0, hit=false) %}
+          {% set nu = now().hour * 60 + now().minute %}
+          {% for regel in value.split('\n') if '|' in regel %}
+            {% set v = regel.split('|')[0] | int(0) %}
+            {% set hm = regel.split('|')[1].strip().split(':') %}
+            {% set m = (hm[0] | int(0)) * 60 + (hm[1] | int(0)) %}
+            {% if m < nu - 5 %}{% set m = m + 1440 %}{% endif %}
+            {% if m + 5 > nu and m < nu + venster %}
+              {% set mm = 10 ** ((v - 109) / 32) if v > 0 else 0 %}
+              {% set ns.run = ns.run + 1 if mm > licht else 0 %}
+              {% if ns.run >= nodig %}{% set ns.hit = true %}{% endif %}
+            {% endif %}
+          {% endfor %}
+          {{ 'JA' if ns.hit else 'NEE' }}
