@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Regenpak?</title>
+<meta name="theme-color" content="#1f4e8c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;900&family=Red+Hat+Text:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9eef3;--ink:#0d1b2a;--bar:#1f4e8c;--line:#e0115f}
+body.ja{--bg:#1f4e8c;--ink:#fff;--bar:#9cc7ff}
+body.nee{--bg:#ffd84d;--ink:#2a2100;--bar:#7a6200}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:background .4s}
+h1{font:900 clamp(96px,30vw,240px)/1 "Red Hat Display",system-ui,sans-serif;margin:0;letter-spacing:-.03em}
+.q{font:700 20px/1.2 "Red Hat Display",sans-serif;opacity:.85;margin:0 0 8px}
+.why{font-size:18px;margin:12px 0 24px;max-width:32em}
+.chart{width:min(560px,100%);height:120px;position:relative;display:flex;align-items:flex-end;gap:2px;border-bottom:1px solid currentColor}
+.chart i{flex:1;background:var(--bar);min-height:1px;border-radius:2px 2px 0 0}
+.chart i.hit{background:var(--line)}
+.thr{position:absolute;left:0;right:0;border-top:2px dashed var(--line)}
+.thr span{position:absolute;right:0;top:-20px;font-size:13px}
+.axis{width:min(560px,100%);display:flex;justify-content:space-between;font-size:13px;opacity:.8;margin-top:4px}
+.meta{font-size:13px;opacity:.75;margin-top:20px}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+input,button{font:inherit;font-size:16px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit}
+button{cursor:pointer;font-weight:500}
+input{width:12em}
+@media (prefers-reduced-motion:reduce){body{transition:none}}
+</style>
+</head>
+<body>
+<p class="q">Regenpak aan?</p>
+<h1 id="ans">…</h1>
+<p class="why" id="why">Locatie bepalen…</p>
+<div class="chart" id="chart" hidden></div>
+<div class="axis" id="axis" hidden></div>
+<form class="row" id="form">
+  <input id="place" placeholder="Of typ een plaats" autocomplete="off">
+  <button>Zoek</button>
+  <button type="button" id="gps">Mijn locatie</button>
+</form>
+<p class="meta" id="meta"></p>
+
+<script>
+{
+// --- Instellingen ---
+const LICHT = 0.5;      // mm/uur: drempel 'licht'. Regen moet hierboven komen.
+const MIN_MIN = 5;      // regen moet LANGER dan dit aantal minuten aanhouden
+const VENSTER = 120;    // aantal minuten vooruit kijken
+
+const $ = id => document.getElementById(id);
+const fmt = d => d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
+
+// Buienradar raintext: waarde 0-255 -> mm/u
+const valToMm = v => v <= 0 ? 0 : Math.pow(10, (v - 109) / 32);
+
+async function buienradarJson(lat, lon){
+  const r = await fetch(`https://graphdata.buienradar.nl/2.0/forecast/geo/Rain3Hour?lat=${lat}&lon=${lon}`);
+  if(!r.ok) throw Error(r.status);
+  const j = await r.json();
+  return {step:5, src:'Buienradar', pts:j.forecasts.map(f => ({
+    t: f.utcdatetime ? new Date(f.utcdatetime.replace(/Z?$/,'Z')) : new Date(f.datetime),
+    mm: typeof f.precipitation === 'number' ? f.precipitation : valToMm(f.value ?? f.original ?? 0)
+  }))};
+}
+
+async function buienradarText(lat, lon){
+  const r = await fetch(`https://gpsgadget.buienradar.nl/data/raintext?lat=${lat}&lon=${lon}`);
+  if(!r.ok) throw Error(r.status);
+  const now = new Date();
+  const pts = (await r.text()).trim().split(/\r?\n/).map(l => {
+    const [v, hm] = l.split('|'); const [h, m] = hm.split(':').map(Number);
+    const t = new Date(now); t.setHours(h, m, 0, 0);
+    if(t - now < -3 * 3600e3) t.setDate(t.getDate() + 1); // over middernacht
+    return {t, mm: valToMm(Number(v))};
+  });
+  return {step:5, src:'Buienradar', pts};
+}
+
+async function openMeteo(lat, lon){
+  const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&minutely_15=precipitation&forecast_minutely_15=12&timezone=UTC`);
+  if(!r.ok) throw Error(r.status);
+  const m = (await r.json()).minutely_15;
+  return {step:15, src:'Open-Meteo (Buienradar niet bereikbaar)',
+    pts: m.time.map((t, i) => ({t: new Date(t + 'Z'), mm: (m.precipitation[i] || 0) * 4}))};
+}
+
+async function getData(lat, lon){
+  for(const f of [buienradarJson, buienradarText, openMeteo]){
+    try { const d = await f(lat, lon); if(d.pts.length) return d; } catch(e){}
+  }
+  throw Error('Geen regendata beschikbaar');
+}
+
+function decide(d){
+  const now = Date.now(), end = now + VENSTER * 60e3;
+  const pts = d.pts.filter(p => p.t.getTime() + d.step * 60e3 > now && p.t.getTime() < end);
+  const need = Math.floor(MIN_MIN / d.step) + 1;   // aaneengesloten blokken nodig voor > 5 min
+  let run = 0, hit = null;
+  pts.forEach((p, i) => {
+    p.hit = false;
+    run = p.mm > LICHT ? run + 1 : 0;
+    if(run >= need){
+      for(let k = i - run + 1; k <= i; k++) pts[k].hit = true;
+      if(!hit) hit = pts[i - run + 1];
+    }
+  });
+  return {pts, hit};
+}
+
+function render(d, label){
+  const {pts, hit} = decide(d);
+  document.body.className = hit ? 'ja' : 'nee';
+  $('ans').textContent = hit ? 'JA' : 'NEE';
+  $('why').textContent = hit
+    ? `Vanaf ${fmt(hit.t)} regent het langer dan ${MIN_MIN} minuten boven licht.`
+    : `Geen regen boven licht die langer dan ${MIN_MIN} minuten duurt, de komende ${VENSTER / 60} uur.`;
+  const max = Math.max(LICHT * 3, ...pts.map(p => p.mm));
+  const ch = $('chart');
+  ch.innerHTML = pts.map(p => `<i class="${p.hit ? 'hit' : ''}" style="height:${p.mm / max * 100}%" title="${fmt(p.t)}: ${p.mm.toFixed(1)} mm/u"></i>`).join('')
+    + `<div class="thr" style="bottom:${LICHT / max * 100}%"><span>licht</span></div>`;
+  ch.hidden = $('axis').hidden = !pts.length;
+  if(pts.length) $('axis').innerHTML = `<span>${fmt(pts[0].t)}</span><span>${fmt(pts[pts.length - 1].t)}</span>`;
+  $('meta').textContent = `${label} · bron: ${d.src} · bijgewerkt ${fmt(new Date())}`;
+}
+
+let last = null;
+async function run(lat, lon, label){
+  last = [lat, lon, label];
+  try { localStorage.setItem('regenpak-loc', JSON.stringify(last)); } catch(e){}
+  $('why').textContent = 'Regendata ophalen…';
+  try { render(await getData(lat.toFixed(2), lon.toFixed(2)), label); }
+  catch(e){ $('ans').textContent = '?'; $('why').textContent = e.message; }
+}
+
+function gps(){
+  if(!navigator.geolocation){ $('why').textContent = 'Locatie niet beschikbaar, typ een plaats.'; return; }
+  $('why').textContent = 'Locatie bepalen…';
+  navigator.geolocation.getCurrentPosition(
+    p => run(p.coords.latitude, p.coords.longitude, 'Jouw locatie'),
+    () => { $('ans').textContent = '?'; $('why').textContent = 'Geen toegang tot locatie. Typ een plaats.'; },
+    {timeout: 10000, maximumAge: 300000});
+}
+
+$('gps').onclick = gps;
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  const q = $('place').value.trim(); if(!q) return;
+  try {
+    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=nl`);
+    const g = (await r.json()).results?.[0];
+    if(!g) throw 0;
+    run(g.latitude, g.longitude, g.name);
+  } catch(_){ $('why').textContent = `Plaats "${q}" niet gevonden.`; }
+};
+
+// Start: opgeslagen plaats of GPS; elke 5 minuten verversen
+let saved = null;
+try { saved = JSON.parse(localStorage.getItem('regenpak-loc')); } catch(e){}
+saved && saved[2] !== 'Jouw locatie' ? run(...saved) : gps();
+setInterval(() => last && run(...last), 5 * 60e3);
+}
+</script>
+</body>
+</html>
