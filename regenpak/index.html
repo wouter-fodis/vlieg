@@ -125,7 +125,7 @@ function explain(pts, hit){
   if(hit) return `Vanaf ${fmt(hit.t)} gaat het echt regenen, langer dan ${MIN_MIN} minuten. Trek dat pak maar aan.`;
   const bui = pts.find(p => p.mm > LICHT);
   if(bui) return `Rond ${fmt(bui.t)} valt er een kort buitje, maar dat is binnen ${MIN_MIN} minuten weer voorbij. Niet de moeite.`;
-  if(pts.some(p => p.mm > 0.05)) return `Geen echte regen verwacht ${uur}. Misschien een heel klein spatje, maar meer echt niet.`;
+  if(pts.some(p => p.mm > 0.05)) return `Geen echte regen verwacht ${uur}. Misschien een heel klein spatje, maar meer echt niet. Dus het is cooler om hem niet aan te doen.`;
   return `Geen regen verwacht ${uur}. Gewoon droog.`;
 }
 
