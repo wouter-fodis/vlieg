@@ -17,7 +17,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text"
   display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:background .4s}
 h1{font:900 clamp(96px,30vw,240px)/1 "Red Hat Display",system-ui,sans-serif;margin:0;letter-spacing:-.03em}
 .q{font:700 20px/1.2 "Red Hat Display",sans-serif;opacity:.85;margin:0 0 8px}
-.why{font-size:18px;margin:12px 0 24px;max-width:32em}
+.why{font-size:18px;margin:4px auto 24px;max-width:32em}
+details{margin-top:28px;width:min(560px,100%);display:flex;flex-direction:column;align-items:center}
+summary{font-size:13px;opacity:.7;cursor:pointer;list-style:none;text-decoration:underline;text-underline-offset:3px;padding:8px}
+summary::-webkit-details-marker{display:none}
+details[open] summary{margin-bottom:12px}
 .chart{width:min(560px,100%);height:120px;position:relative;display:flex;align-items:flex-end;gap:2px;border-bottom:1px solid currentColor}
 .chart i{flex:1;background:var(--bar);min-height:1px;border-radius:2px 2px 0 0}
 .chart i.hit{background:var(--line)}
@@ -35,6 +39,8 @@ input{width:12em}
 <body>
 <p class="q">Regenpak aan?</p>
 <h1 id="ans">…</h1>
+<details id="more">
+<summary>Geloof je me niet?</summary>
 <p class="why" id="why">Locatie bepalen…</p>
 <div class="chart" id="chart" hidden></div>
 <div class="axis" id="axis" hidden></div>
@@ -44,6 +50,7 @@ input{width:12em}
   <button type="button" id="gps">Mijn locatie</button>
 </form>
 <p class="meta" id="meta"></p>
+</details>
 
 <script>
 {
@@ -112,13 +119,21 @@ function decide(d){
   return {pts, hit};
 }
 
+// Uitleg in gewone taal
+function explain(pts, hit){
+  const uur = `de komende ${VENSTER / 60} uur`;
+  if(hit) return `Vanaf ${fmt(hit.t)} gaat het echt regenen, langer dan ${MIN_MIN} minuten. Trek dat pak maar aan.`;
+  const bui = pts.find(p => p.mm > LICHT);
+  if(bui) return `Rond ${fmt(bui.t)} valt er een kort buitje, maar dat is binnen ${MIN_MIN} minuten weer voorbij. Niet de moeite.`;
+  if(pts.some(p => p.mm > 0.05)) return `Geen echte regen verwacht ${uur}. Misschien een heel klein spatje, maar meer echt niet.`;
+  return `Geen regen verwacht ${uur}. Gewoon droog.`;
+}
+
 function render(d, label){
   const {pts, hit} = decide(d);
   document.body.className = hit ? 'ja' : 'nee';
   $('ans').textContent = hit ? 'JA' : 'NEE';
-  $('why').textContent = hit
-    ? `Vanaf ${fmt(hit.t)} regent het langer dan ${MIN_MIN} minuten boven licht.`
-    : `Geen regen boven licht die langer dan ${MIN_MIN} minuten duurt, de komende ${VENSTER / 60} uur.`;
+  $('why').textContent = explain(pts, hit);
   const max = Math.max(LICHT * 3, ...pts.map(p => p.mm));
   const ch = $('chart');
   ch.innerHTML = pts.map(p => `<i class="${p.hit ? 'hit' : ''}" style="height:${p.mm / max * 100}%" title="${fmt(p.t)}: ${p.mm.toFixed(1)} mm/u"></i>`).join('')
@@ -134,15 +149,18 @@ async function run(lat, lon, label){
   try { localStorage.setItem('regenpak-loc', JSON.stringify(last)); } catch(e){}
   $('why').textContent = 'Regendata ophalen…';
   try { render(await getData(lat.toFixed(2), lon.toFixed(2)), label); }
-  catch(e){ $('ans').textContent = '?'; $('why').textContent = e.message; }
+  catch(e){ fail(e.message); }
 }
+
+// Bij een fout: vraagteken en de uitleg + zoekveld open
+function fail(msg){ $('ans').textContent = '?'; $('why').textContent = msg; $('more').open = true; }
 
 function gps(){
   if(!navigator.geolocation){ $('why').textContent = 'Locatie niet beschikbaar, typ een plaats.'; return; }
   $('why').textContent = 'Locatie bepalen…';
   navigator.geolocation.getCurrentPosition(
     p => run(p.coords.latitude, p.coords.longitude, 'Jouw locatie'),
-    () => { $('ans').textContent = '?'; $('why').textContent = 'Geen toegang tot locatie. Typ een plaats.'; },
+    () => fail('Geen toegang tot je locatie. Typ hieronder een plaats.'),
     {timeout: 10000, maximumAge: 300000});
 }
 
