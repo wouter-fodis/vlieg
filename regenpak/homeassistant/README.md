@@ -11,4 +11,4 @@ Twee WiZ-lampen die laten zien of je een regenpak aan moet:
    Plak `automation.yaml` en vervang `light.wiz_lamp_1` en `light.wiz_lamp_2` door je eigen lampen.
 
 De sensor gebruikt de locatie van je Home Assistant-thuiszone en dezelfde regel als de app:
-regen boven 0,5 mm/u die langer dan 5 minuten duurt, de komende 2 uur.
+regen boven 0,5 mm/u die langer dan 5 minuten duurt, het komende half uur.

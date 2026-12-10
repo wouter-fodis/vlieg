@@ -57,7 +57,7 @@ input{width:12em}
 // --- Instellingen ---
 const LICHT = 0.5;      // mm/uur: drempel 'licht'. Regen moet hierboven komen.
 const MIN_MIN = 5;      // regen moet LANGER dan dit aantal minuten aanhouden
-const VENSTER = 120;    // aantal minuten vooruit kijken
+const VENSTER = 30;     // aantal minuten vooruit kijken (max. een half uur fietsen)
 
 const $ = id => document.getElementById(id);
 const fmt = d => d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
@@ -121,7 +121,7 @@ function decide(d){
 
 // Uitleg in gewone taal
 function explain(pts, hit){
-  const uur = `de komende ${VENSTER / 60} uur`;
+  const uur = VENSTER === 30 ? "het komende half uur" : `de komende ${VENSTER} minuten`;
   if(hit) return `Vanaf ${fmt(hit.t)} gaat het echt regenen, langer dan ${MIN_MIN} minuten. Trek dat pak maar aan.`;
   const bui = pts.find(p => p.mm > LICHT);
   if(bui) return `Rond ${fmt(bui.t)} valt er een kort buitje, maar dat is binnen ${MIN_MIN} minuten weer voorbij. Niet de moeite.`;

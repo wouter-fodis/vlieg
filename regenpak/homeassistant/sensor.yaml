@@ -2,7 +2,7 @@
 # Plak dit in configuration.yaml en herstart Home Assistant.
 # Haalt elke 5 minuten de Buienradar-verwachting op voor je thuislocatie
 # en geeft JA of NEE, met dezelfde regel als de app:
-# regen boven 'licht' (0,5 mm/u) die langer dan 5 minuten duurt, de komende 2 uur.
+# regen boven 'licht' (0,5 mm/u) die langer dan 5 minuten duurt, het komende half uur.
 rest:
   - resource_template: >-
       https://gpsgadget.buienradar.nl/data/raintext?lat={{ state_attr('zone.home','latitude') | round(2) }}&lon={{ state_attr('zone.home','longitude') | round(2) }}
@@ -13,7 +13,7 @@ rest:
         unique_id: regenpak_antwoord
         icon: mdi:weather-pouring
         value_template: >-
-          {% set licht = 0.5 %}{% set nodig = 2 %}{% set venster = 120 %}
+          {% set licht = 0.5 %}{% set nodig = 2 %}{% set venster = 30 %}
           {% set ns = namespace(run=0, hit=false) %}
           {% set nu = now().hour * 60 + now().minute %}
           {% for regel in value.split('\n') if '|' in regel %}
