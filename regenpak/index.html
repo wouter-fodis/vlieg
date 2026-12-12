@@ -57,6 +57,7 @@ input{width:12em}
 // --- Instellingen ---
 const LICHT = 0.5;      // mm/uur: drempel 'licht'. Regen moet hierboven komen.
 const MIN_MIN = 5;      // regen moet LANGER dan dit aantal minuten aanhouden
+const HARD = 5;         // mm/uur: zo hard dat ook een korte bui (5 min) al JA geeft
 const VENSTER = 30;     // aantal minuten vooruit kijken (max. een half uur fietsen)
 
 const $ = id => document.getElementById(id);
@@ -107,21 +108,22 @@ function decide(d){
   const now = Date.now(), end = now + VENSTER * 60e3;
   const pts = d.pts.filter(p => p.t.getTime() + d.step * 60e3 > now && p.t.getTime() < end);
   const need = Math.floor(MIN_MIN / d.step) + 1;   // aaneengesloten blokken nodig voor > 5 min
-  let run = 0, hit = null;
+  let run = 0;
   pts.forEach((p, i) => {
     p.hit = false;
+    // Harde bui: ook kort al genoeg
+    if(p.mm >= HARD){ p.hit = true; p.hard = true; }
+    // Langer dan 5 minuten boven licht
     run = p.mm > LICHT ? run + 1 : 0;
-    if(run >= need){
-      for(let k = i - run + 1; k <= i; k++) pts[k].hit = true;
-      if(!hit) hit = pts[i - run + 1];
-    }
+    if(run >= need) for(let k = i - run + 1; k <= i; k++){ pts[k].hit = true; pts[k].lang = true; }
   });
-  return {pts, hit};
+  return {pts, hit: pts.find(p => p.hit) || null};
 }
 
 // Uitleg in gewone taal
 function explain(pts, hit){
   const uur = VENSTER === 30 ? "het komende half uur" : `de komende ${VENSTER} minuten`;
+  if(hit && !hit.lang) return `Rond ${fmt(hit.t)} komt er een korte maar harde bui. Kort, maar je bent wel meteen doorweekt. Trek hem maar aan.`;
   if(hit) return `Vanaf ${fmt(hit.t)} gaat het echt regenen, langer dan ${MIN_MIN} minuten. Trek dat pak maar aan.`;
   const bui = pts.find(p => p.mm > LICHT);
   if(bui) return `Rond ${fmt(bui.t)} valt er een kort buitje, maar dat is binnen ${MIN_MIN} minuten weer voorbij. Niet de moeite.`;
