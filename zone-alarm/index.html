@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Zone-alarm Caddy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--bg:#101418;--panel:#1a2026;--ink:#eef2f4;--mut:#93a1ab;--ok:#1fb86a;--warn:#ff9f1a;--bad:#ff3b30;--line:#2b343c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+h1,h2,.big{font-family:"Barlow Condensed",sans-serif;line-height:1.05;margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:48px;border:0;border-radius:12px;padding:0 18px;background:var(--panel);font-weight:600;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#disc{margin:0;padding:10px 16px;background:#ffd60a;color:#1a1400;font-size:14px;line-height:1.35}
+#disc b{font-weight:600}
+#hero{padding:18px 16px 20px;background:var(--panel);transition:background .3s}
+#hero[data-l="0"]{background:#16402b}
+#hero[data-l="1"]{background:#4a3a12}
+#hero[data-l="2"]{background:#8a4a00}
+#hero[data-l="3"]{background:#a3120c;animation:flash .6s steps(2) infinite}
+@keyframes flash{50%{background:#5c0a06}}
+#hero .top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:#ffffffc0}
+#state{font-size:clamp(40px,11vw,64px);font-weight:800;margin:10px 0 4px;text-transform:uppercase}
+#detail{font-size:18px;min-height:27px}
+#nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+#nums div{background:#00000030;border-radius:10px;padding:8px 10px}
+#nums b{display:block;font:800 28px/1.1 "Barlow Condensed",sans-serif}
+#nums span{font-size:13px;color:#ffffffb0}
+#ctl{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px}
+#go{background:var(--ok);color:#04150c;flex:1 1 160px;font-size:19px}
+#go.on{background:#e8edf0;color:#101418}
+#hush{flex:1 1 120px}
+</style>
+<p id="disc"><b>Disclaimer:</b> bij een boete is de bestuurder volledig verantwoordelijk. Dit is slechts een hulpmiddel; de verkeersborden gelden.</p>
+<section id="hero" data-l="-1">
+  <div class="top"><span id="gps">GPS uit</span><span id="clock"></span></div>
+  <h1 id="state">Niet actief</h1>
+  <div id="detail">Druk op Start voor je gaat rijden. Laat het scherm aan.</div>
+  <div id="nums">
+    <div><b id="nDist">&#8211;</b><span>tot zonegrens</span></div>
+    <div><b id="nEta">&#8211;</b><span>verwachte aankomst</span></div>
+    <div><b id="nSpd">&#8211;</b><span>km/u</span></div>
+  </div>
+</section>
+<div id="ctl">
+  <button id="go">Start alarm</button>
+  <button id="hush">2 min stil</button>
+  <button id="test">Testpiep</button>
+</div>
+
+<style>
+#map{height:min(52vh,460px);background:#0b0f12;border-block:1px solid var(--line)}
+.leaflet-container{font:13px Barlow,sans-serif}
+#maphint{padding:8px 16px;font-size:14px;color:var(--mut)}
+#maphint button{min-height:40px;padding:0 12px;margin-inline-start:6px}
+</style>
+<div id="map"></div>
+<div id="maphint">Kaart: rood = zone waarvoor het alarm aanstaat. <button id="sim">Testrit op kaart</button></div>
+
+<style>
+.card{padding:16px;border-top:1px solid var(--line)}
+.card h2{font-size:26px;margin-bottom:8px}
+.row{display:flex;align-items:center;gap:12px;margin:10px 0}
+.row label{flex:0 0 9.5em;color:var(--mut);font-size:15px}
+.row input[type=range]{flex:1;accent-color:var(--warn);height:32px}
+.row output{flex:0 0 4.2em;text-align:end;font-weight:600}
+#zones{list-style:none;margin:8px 0;padding:0;max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+#zones li{display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+#zones li:last-child{border:0}
+#zones input{width:22px;height:22px;accent-color:var(--bad)}
+#zones small{color:var(--mut);display:block;font-size:13px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+#zmsg{color:var(--mut);font-size:14px;margin:6px 0}
+textarea{width:100%;min-height:110px;background:#0b0f12;border:1px solid var(--line);border-radius:10px;padding:10px;font:13px ui-monospace,monospace}
+.note{color:var(--mut);font-size:14px}
+.note b{color:var(--ink)}
+</style>
+<section class="card">
+  <h2>Gevoeligheid</h2>
+  <div class="row"><label for="look">Vooruitkijken</label><input type="range" id="look" min="30" max="240" step="10" value="90"><output id="lookO"></output></div>
+  <div class="row"><label for="buf">Marge rond zone</label><input type="range" id="buf" min="50" max="800" step="25" value="200"><output id="bufO"></output></div>
+  <div class="row"><label for="near">Melding &#8216;in de buurt&#8217;</label><input type="range" id="near" min="0" max="3000" step="250" value="1000"><output id="nearO"></output></div>
+  <p class="note">De app schat de route uit je rijrichting en snelheid: hij kijkt het ingestelde aantal seconden vooruit, in een waaier van &#177;25&#176; (bochten). Komt die waaier in een zone, dan piept hij. Hoe dichterbij, hoe sneller het piepen.</p>
+</section>
+
+<section class="card">
+  <h2>Zones</h2>
+  <div id="zmsg">Nog geen zones geladen.</div>
+  <ul id="zones"></ul>
+  <div class="btns">
+    <button id="load">Zones laden uit OpenStreetMap</button>
+    <button id="all">Alles aan</button>
+    <button id="none">Alles uit</button>
+  </div>
+  <details style="margin-top:12px">
+    <summary>Zelf een zone toevoegen (GeoJSON)</summary>
+    <p class="note">Ontbreekt er een zone of klopt een grens niet? Plak hier een GeoJSON met Polygon of MultiPolygon, bijvoorbeeld van de gemeente of getekend op geojson.io.</p>
+    <textarea id="gj" spellcheck="false" placeholder='{"type":"FeatureCollection","features":[&#8230;]}'></textarea>
+    <div class="btns" style="margin-top:8px"><button id="addgj">Toevoegen</button></div>
+  </details>
+</section>
+
+<section class="card note">
+  <p><b>Gebruik in de auto:</b> open deze pagina, druk op Start (dan mag het geluid aan), zet de telefoon in de houder en laat het scherm aan. Telefoons zetten de GPS van een webpagina stil als je de pagina wegklikt of het scherm op slot gaat.</p>
+  <p><b>Let op:</b> de zonegrenzen komen uit OpenStreetMap en kunnen afwijken van de borden op straat. De borden gelden. Controleer in de lijst of jullie zones erbij staan.</p>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+const S={zones:[],on:store.get('zon',{}),pos:null,hist:[],running:false,hushUntil:0,level:-1,nextBeep:0,watch:null,sim:null,wake:null,ac:null};
+const cfg=store.get('cfg',{look:90,buf:200,near:1000});
+for(const k of ['look','buf','near'])$(k).value=cfg[k];
+
+/* ---------- geometrie ---------- */
+const R=6371000,rad=Math.PI/180;
+function dest(lat,lon,brg,d){const b=brg*rad,dl=d/R,p1=lat*rad,l1=lon*rad;
+  const p2=Math.asin(Math.sin(p1)*Math.cos(dl)+Math.cos(p1)*Math.sin(dl)*Math.cos(b));
+  const l2=l1+Math.atan2(Math.sin(b)*Math.sin(dl)*Math.cos(p1),Math.cos(dl)-Math.sin(p1)*Math.sin(p2));
+  return [p2/rad,l2/rad]}
+function hav(a,b){const dp=(b[0]-a[0])*rad,dl=(b[1]-a[1])*rad;
+  const h=Math.sin(dp/2)**2+Math.cos(a[0]*rad)*Math.cos(b[0]*rad)*Math.sin(dl/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function bearing(a,b){const p1=a[0]*rad,p2=b[0]*rad,dl=(b[1]-a[1])*rad;
+  return (Math.atan2(Math.sin(dl)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl))/rad+360)%360}
+function inRing(p,r){let c=false;const y=p[0],x=p[1];
+  for(let i=0,j=r.length-1;i<r.length;j=i++){const yi=r[i][0],xi=r[i][1],yj=r[j][0],xj=r[j][1];
+    if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
+function inZone(p,z){if(p[0]<z.bb[0]||p[0]>z.bb[2]||p[1]<z.bb[1]||p[1]>z.bb[3])return false;
+  return z.outer.some(r=>inRing(p,r))&&!z.inner.some(r=>inRing(p,r))}
+function distZone(p,z){const kx=Math.cos(p[0]*rad)*111320,ky=110540;let m=Infinity;
+  for(const r of z.outer.concat(z.inner))for(let i=1;i<r.length;i++){
+    const ax=(r[i-1][1]-p[1])*kx,ay=(r[i-1][0]-p[0])*ky,bx=(r[i][1]-p[1])*kx,by=(r[i][0]-p[0])*ky;
+    const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let t=l?-(ax*dx+ay*dy)/l:0;t=Math.max(0,Math.min(1,t));
+    const d=Math.hypot(ax+t*dx,ay+t*dy);if(d<m)m=d}return m}
+function bbDist(p,z){const kx=Math.cos(p[0]*rad)*111320;
+  const dy=Math.max(z.bb[0]-p[0],0,p[0]-z.bb[2])*110540,dx=Math.max(z.bb[1]-p[1],0,p[1]-z.bb[3])*kx;return Math.hypot(dx,dy)}
+
+/* ---------- zones ---------- */
+const same=(a,b)=>Math.abs(a[0]-b[0])<1e-7&&Math.abs(a[1]-b[1])<1e-7;
+function join(ways){const segs=ways.filter(w=>w.length>1).map(w=>w.slice()),out=[];
+  while(segs.length){let r=segs.shift(),g=0;
+    while(!same(r[0],r[r.length-1])&&g++<10000){
+      let i=segs.findIndex(s=>same(s[0],r[r.length-1])||same(s[s.length-1],r[r.length-1]));
+      if(i<0)break;const s=segs.splice(i,1)[0];if(!same(s[0],r[r.length-1]))s.reverse();r=r.concat(s.slice(1))}
+    if(r.length>3)out.push(r)}return out}
+function mkZone(id,name,kind,outer,inner,src){
+  const all=outer.flat();if(!all.length)return null;
+  const bb=[Infinity,Infinity,-Infinity,-Infinity];
+  for(const p of all){bb[0]=Math.min(bb[0],p[0]);bb[1]=Math.min(bb[1],p[1]);bb[2]=Math.max(bb[2],p[0]);bb[3]=Math.max(bb[3],p[1])}
+  return {id,name,kind,outer,inner,bb,src}}
+function kindOf(t){const s=JSON.stringify(t).toLowerCase();
+  if(/zero|nul-?emissie|ze-zone|zez|zero_emission/.test(s))return 'ZE-zone';
+  if(/milieuzone|low_emission/.test(s))return 'Milieuzone';return 'Zone'}
+function parseOverpass(js){const zs=[];
+  for(const e of js.elements||[]){const t=e.tags||{};
+    const name=t.name||t['name:nl']||t.official_name||t.ref||((e.type==='way'?'Weg ':'Relatie ')+e.id);
+    let outer=[],inner=[];
+    if(e.type==='way'&&e.geometry)outer=join([e.geometry.map(g=>[g.lat,g.lon])]);
+    else if(e.type==='relation'){const m=e.members||[];
+      outer=join(m.filter(x=>x.type==='way'&&x.role!=='inner'&&x.geometry).map(x=>x.geometry.map(g=>[g.lat,g.lon])));
+      inner=join(m.filter(x=>x.type==='way'&&x.role==='inner'&&x.geometry).map(x=>x.geometry.map(g=>[g.lat,g.lon])))}
+    const z=mkZone('osm-'+e.type+'-'+e.id,name,kindOf(t),outer,inner,'OSM');if(z)zs.push(z)}
+  return zs}
+function parseGeoJSON(gj){const feats=gj.type==='FeatureCollection'?gj.features:gj.type==='Feature'?[gj]:[{type:'Feature',properties:{},geometry:gj}];
+  const zs=[];feats.forEach((f,i)=>{const g=f.geometry||{},p=f.properties||{};
+    const polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
+    const outer=[],inner=[];for(const poly of polys)poly.forEach((ring,k)=>(k?inner:outer).push(ring.map(c=>[c[1],c[0]])));
+    const z=mkZone('gj-'+Date.now()+'-'+i,p.name||p.naam||('Eigen zone '+(i+1)),'Eigen zone',outer,inner,'eigen');if(z)zs.push(z)});
+  return zs}
+
+const Q='[out:json][timeout:90];area["ISO3166-1"="NL"][admin_level=2]->.nl;(relation["boundary"="low_emission_zone"](area.nl);way["boundary"="low_emission_zone"](area.nl);relation["type"="boundary"]["name"~"[Zz]ero.?[Ee]missie|[Nn]ul.?[Ee]missie"](area.nl);way["name"~"[Zz]ero.?[Ee]missiezone"](area.nl););out geom;';
+const MIRRORS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+async function loadOSM(){$('zmsg').textContent='Zones ophalen uit OpenStreetMap\u2026 (kan 30 sec duren)';$('load').disabled=true;
+  for(const u of MIRRORS){try{
+      const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(Q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+      if(!r.ok)throw new Error(r.status);const zs=parseOverpass(await r.json());
+      const own=S.zones.filter(z=>z.src==='eigen');S.zones=own.concat(zs);
+      const hasZE=zs.some(z=>z.kind==='ZE-zone');
+      for(const z of zs)if(!(z.id in S.on))S.on[z.id]=hasZE?z.kind==='ZE-zone':true;
+      save();render();$('zmsg').textContent=zs.length+' zones geladen ('+new Date().toLocaleDateString('nl-NL')+'). Vink aan welke het alarm moeten geven.';
+      $('load').disabled=false;return}catch(e){}}
+  $('zmsg').textContent='Ophalen mislukt. Controleer je internet en probeer het opnieuw.';$('load').disabled=false}
+function save(){store.set('zones',S.zones);store.set('zon',S.on)}
+
+/* ---------- kaart ---------- */
+let map=null,zLayer=null,me=null,cone=null;
+if(window.L){map=L.map('map',{zoomControl:true}).setView([52.2,5.3],7);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'\u00a9 OpenStreetMap'}).addTo(map);
+  zLayer=L.layerGroup().addTo(map);
+  me=L.circleMarker([0,0],{radius:9,color:'#fff',weight:3,fillColor:'#2b8cff',fillOpacity:1});
+  cone=L.polygon([],{color:'#ff9f1a',weight:1,fillOpacity:.18});}
+function drawZones(){if(!map)return;zLayer.clearLayers();
+  for(const z of S.zones){const on=!!S.on[z.id];
+    L.polygon([z.outer,...z.inner],{color:on?'#ff3b30':'#7d8a94',weight:on?2:1,fillOpacity:on?.18:.05}).bindTooltip(z.name+' \u00b7 '+z.kind).addTo(zLayer)}}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){const list=S.zones.slice().sort((a,b)=>(a.kind>b.kind?-1:a.kind<b.kind?1:a.name.localeCompare(b.name)));
+  $('zones').innerHTML=list.map(z=>'<li><input type="checkbox" id="z_'+esc(z.id)+'" data-id="'+esc(z.id)+'"'+(S.on[z.id]?' checked':'')+'><label for="z_'+esc(z.id)+'">'+esc(z.name)+'<small>'+esc(z.kind)+(z.src==='eigen'?' \u00b7 zelf toegevoegd':'')+'</small></label></li>').join('');
+  drawZones()}
+$('zones').addEventListener('change',e=>{const id=e.target.dataset.id;if(!id)return;S.on[id]=e.target.checked;save();drawZones()});
+$('all').onclick=()=>{S.zones.forEach(z=>S.on[z.id]=true);save();render()};
+$('none').onclick=()=>{S.zones.forEach(z=>S.on[z.id]=false);save();render()};
+$('load').onclick=loadOSM;
+$('addgj').onclick=()=>{try{const zs=parseGeoJSON(JSON.parse($('gj').value));if(!zs.length)throw 0;
+    zs.forEach(z=>{S.zones.push(z);S.on[z.id]=true});save();render();$('gj').value='';$('zmsg').textContent=zs.length+' eigen zone(s) toegevoegd.'}
+  catch(e){$('zmsg').textContent='Die GeoJSON kon ik niet lezen. Er moet een Polygon of MultiPolygon in staan.'}};
+
+/* ---------- geluid ---------- */
+function audio(){if(!S.ac){const A=window.AudioContext||window.webkitAudioContext;if(A)S.ac=new A()}if(S.ac&&S.ac.state==='suspended')S.ac.resume();return S.ac}
+function beep(f=1200,ms=180,n=1,gap=90){const ac=audio();if(!ac)return;let t=ac.currentTime+.02;
+  for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.01);g.gain.setValueAtTime(.35,t+ms/1000-.02);g.gain.linearRampToValueAtTime(0,t+ms/1000);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+ms/1000+.02);t+=(ms+gap)/1000}
+  try{navigator.vibrate&&navigator.vibrate(Array.from({length:n*2-1},(_,i)=>i%2?gap:ms))}catch(e){}}
+$('test').onclick=()=>beep(1400,200,3);
+$('hush').onclick=()=>{S.hushUntil=Date.now()+120000;$('hush').textContent='Stil tot '+new Date(S.hushUntil).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})};
+
+/* ---------- kern: voorspellen ---------- */
+function motion(){const h=S.hist,p=S.pos;let spd=p.speed,hd=p.heading;
+  let prev=null;for(let i=h.length-2;i>=0;i--){if(hav(h[i].ll,p.ll)>=20){prev=h[i];break}}
+  if(prev){const dt=(p.t-prev.t)/1000;if(spd==null||isNaN(spd))spd=dt>0?hav(prev.ll,p.ll)/dt:0;if(hd==null||isNaN(hd))hd=bearing(prev.ll,p.ll)}
+  return {spd:spd||0,hd:(hd==null||isNaN(hd))?null:hd}}
+function evaluate(){if(!S.pos)return;const p=S.pos.ll,look=+$('look').value,buf=+$('buf').value,near=+$('near').value;
+  const act=S.zones.filter(z=>S.on[z.id]&&bbDist(p,z)<Math.max(near,buf)+look*40+2000);
+  const {spd,hd}=motion();let inside=null,dmin=Infinity,dz=null,eta=null,etaZ=null;
+  for(const z of act){if(inZone(p,z)){inside=z;break}const d=distZone(p,z);if(d<dmin){dmin=d;dz=z}}
+  let fan=[];
+  if(!inside&&hd!=null&&spd>1.5){const D=spd*look+buf;
+    for(const off of [0,-12,12,-25,25]){const b=hd+off;let prevPt=p;fan.push(p);
+      for(let d=15;d<=D;d+=15){const q=dest(p[0],p[1],b,d);prevPt=q;
+        const z=act.find(z=>inZone(q,z));if(z){const t=Math.max(0,d-buf)/spd;const w=t*(1+Math.abs(off)/50);
+          if(eta==null||w<eta){eta=w;etaZ=z}break}}
+      fan.push(prevPt)}}
+  let lvl=0,txt='Geen zone in de buurt';
+  if(inside){lvl=3;txt='Je bent IN '+inside.name+'. Rij de zone zo snel mogelijk uit.'}
+  else if(eta!=null||dmin<buf){lvl=2;const z=etaZ||dz;txt=(eta!=null?'Je rijdt richting ':'Vlak bij ')+z.name+' ('+z.kind+')'}
+  else if(dmin<near){lvl=1;txt=dz.name+' ligt op '+fmtD(dmin)}
+  show(lvl,txt,dmin,eta,spd);
+  if(map){me.setLatLng(p).addTo(map);
+    if(fan.length===10)cone.setLatLngs([p,fan[7],fan[3],fan[1],fan[5],fan[9]]).addTo(map);else cone.remove();
+    if(S.follow)map.panTo(p,{animate:false})}
+  alarm(lvl,eta)}
+function fmtD(m){return !isFinite(m)?'\u2013':m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(m<10000?1:0).replace('.',',')+' km'}
+function fmtT(s){return s==null?'\u2013':s<60?Math.round(s)+' s':Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0')+' min'}
+const LABEL=['Vrij','In de buurt','Zone nadert','In de zone'];
+function show(l,txt,d,eta,spd){$('hero').dataset.l=l;$('state').textContent=LABEL[l];$('detail').textContent=txt;
+  $('nDist').textContent=l===3?'0 m':fmtD(d);$('nEta').textContent=l===3?'nu':fmtT(eta);$('nSpd').textContent=Math.round(spd*3.6)}
+function alarm(l,eta){const now=Date.now();
+  if(l===1&&S.level<1&&now>S.hushUntil)beep(880,160,2);
+  if(l>=2&&now>=S.nextBeep&&now>S.hushUntil){
+    if(l===3){beep(1600,250,4,60);S.nextBeep=now+1500}
+    else{beep(1300,180,eta!=null&&eta<30?3:2);S.nextBeep=now+(eta==null?3000:eta<20?900:eta<45?1800:eta<90?3000:5000)}}
+  if(l<2)S.nextBeep=0;S.level=l}
+
+/* ---------- GPS ---------- */
+function onPos(ll,acc,speed,heading){const t=Date.now();S.pos={ll,acc,speed,heading,t};
+  S.hist.push(S.pos);if(S.hist.length>30)S.hist.shift();
+  $('gps').textContent='GPS \u00b1'+Math.round(acc||0)+' m';evaluate()}
+async function wake(){try{if('wakeLock' in navigator)S.wake=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(S.running&&document.visibilityState==='visible')wake()});
+function start(){audio();beep(1000,90,1);S.running=true;S.follow=true;wake();
+  $('go').textContent='Stop alarm';$('go').classList.add('on');$('detail').textContent='Wachten op GPS\u2026';$('state').textContent='Zoeken';
+  if(!S.zones.some(z=>S.on[z.id]))$('detail').textContent='Let op: er staan geen zones aan. Laad of vink zones aan hieronder.';
+  if(!navigator.geolocation){$('detail').textContent='Deze browser geeft geen locatie.';return}
+  S.watch=navigator.geolocation.watchPosition(
+    g=>{if(!S.sim)onPos([g.coords.latitude,g.coords.longitude],g.coords.accuracy,g.coords.speed,g.coords.heading)},
+    e=>{$('gps').textContent='GPS-fout';$('detail').textContent=e.code===1?'Locatie geweigerd. Sta locatie toe voor deze site in je browser-instellingen.':'Geen GPS-signaal\u2026'},
+    {enableHighAccuracy:true,maximumAge:1000,timeout:20000})}
+function stop(){S.running=false;if(S.watch!=null)navigator.geolocation.clearWatch(S.watch);S.watch=null;
+  try{S.wake&&S.wake.release()}catch(e){}S.wake=null;stopSim();
+  $('go').textContent='Start alarm';$('go').classList.remove('on');$('hero').dataset.l=-1;$('state').textContent='Niet actief';$('detail').textContent='Alarm staat uit.';$('gps').textContent='GPS uit'}
+$('go').onclick=()=>S.running?stop():start();
+if(map)map.on('dragstart',()=>S.follow=false);
+
+/* ---------- testrit ---------- */
+let simPts=[];
+function stopSim(){if(S.sim){clearInterval(S.sim);S.sim=null}$('sim').textContent='Testrit op kaart'}
+$('sim').onclick=()=>{if(S.sim){stopSim();return}if(!S.running)start();simPts=[];
+  $('detail').textContent='Testrit: tik op de kaart op een startpunt en daarna op een eindpunt.';$('sim').textContent='Testrit stoppen'};
+if(map)map.on('click',e=>{if($('sim').textContent!=='Testrit stoppen'||S.sim)return;simPts.push([e.latlng.lat,e.latlng.lng]);
+  if(simPts.length<2){$('detail').textContent='Nu het eindpunt.';return}
+  const [a,b]=simPts,tot=hav(a,b),brg=bearing(a,b),v=50/3.6;let d=0;S.follow=true;S.hist=[];
+  S.sim=setInterval(()=>{d+=v;if(d>tot){stopSim();return}onPos(dest(a[0],a[1],brg,d),5,v,brg)},1000)});
+
+/* ---------- init ---------- */
+function syncCfg(){for(const k of ['look','buf','near'])cfg[k]=+$(k).value;store.set('cfg',cfg);
+  $('lookO').textContent=cfg.look+' s';$('bufO').textContent=cfg.buf+' m';$('nearO').textContent=cfg.near?fmtD(cfg.near):'uit';if(S.pos)evaluate()}
+['look','buf','near'].forEach(k=>$(k).addEventListener('input',syncCfg));syncCfg();
+setInterval(()=>{$('clock').textContent=new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})},1000);
+S.zones=store.get('zones',[]);
+if(S.zones.length){$('zmsg').textContent=S.zones.length+' zones bewaard op deze telefoon.';render();
+  try{const g=L.featureGroup(zLayer.getLayers());map.fitBounds(g.getBounds(),{padding:[10,10]})}catch(e){}}
+else loadOSM();
+}
+</script>
+</body>
+</html>

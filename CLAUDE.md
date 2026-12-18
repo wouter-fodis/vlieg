@@ -12,6 +12,7 @@ Live: https://fodis.nl/fly/ · Repo: `wouter-fodis/vlieg` (publiek, geen geheime
 |---|---|
 | `index.html` | De hele app: HTML, CSS en JS in één bestand, geen build-stap. |
 | `proxy.php` | Haalt alle externe data op namens de browser (CORS), met een cache en een whitelist van hosts. Bevat ook `?icy=<zender-uuid>` voor de radiotekst. |
+| `zone-alarm/index.html` | Losse app (los van DJ Vliegtuig): alarm bij naderen van een zero-emissiezone. GPS + rijrichting, zones uit Overpass of eigen GeoJSON, alles in `localStorage`. Ook puur ASCII. |
 | `deploy/deploy-fly.php` | Deployscript. Staat op de server in `/home/fodis/deploy-fly.php`, niet in deze map. |
 
 ## Vormgeving
