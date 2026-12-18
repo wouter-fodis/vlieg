@@ -68,7 +68,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 #maphint button{min-height:40px;padding:0 12px;margin-inline-start:6px}
 </style>
 <div id="map"></div>
-<div id="maphint">Kaart: rood = zone waarvoor het alarm aanstaat. <button id="sim">Testrit op kaart</button></div>
+<div id="maphint">Rood = alarm staat aan, grijs = uit. Tik op een zone om in te zoomen. <button id="fit">Alle zones tonen</button> <button id="sim">Testrit op kaart</button></div>
 
 <style>
 .card{padding:16px;border-top:1px solid var(--line)}
@@ -101,7 +101,7 @@ textarea{width:100%;min-height:110px;background:#0b0f12;border:1px solid var(--l
   <div id="zmsg">Nog geen zones geladen.</div>
   <ul id="zones"></ul>
   <div class="btns">
-    <button id="load">Zones laden uit OpenStreetMap</button>
+    <button id="load">Zones opnieuw laden</button>
     <button id="all">Alles aan</button>
     <button id="none">Alles uit</button>
   </div>
@@ -177,25 +177,31 @@ function parseOverpass(js){const zs=[];
       inner=join(m.filter(x=>x.type==='way'&&x.role==='inner'&&x.geometry).map(x=>x.geometry.map(g=>[g.lat,g.lon])))}
     const z=mkZone('osm-'+e.type+'-'+e.id,name,kindOf(t),outer,inner,'OSM');if(z)zs.push(z)}
   return zs}
-function parseGeoJSON(gj){const feats=gj.type==='FeatureCollection'?gj.features:gj.type==='Feature'?[gj]:[{type:'Feature',properties:{},geometry:gj}];
+function parseGeoJSON(gj,src){src=src||'eigen';const feats=gj.type==='FeatureCollection'?gj.features:gj.type==='Feature'?[gj]:[{type:'Feature',properties:{},geometry:gj}];
   const zs=[];feats.forEach((f,i)=>{const g=f.geometry||{},p=f.properties||{};
     const polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
     const outer=[],inner=[];for(const poly of polys)poly.forEach((ring,k)=>(k?inner:outer).push(ring.map(c=>[c[1],c[0]])));
-    const z=mkZone('gj-'+Date.now()+'-'+i,p.name||p.naam||('Eigen zone '+(i+1)),'Eigen zone',outer,inner,'eigen');if(z)zs.push(z)});
+    const nm=p.name||p.naam||p.Naam||p.zoneName||p.title||p.description||(src==='NDW'?'Zone '+(i+1):'Eigen zone '+(i+1));
+    const z=mkZone((src==='NDW'?'ndw-'+(p.id||p.zoneId||i):'gj-'+Date.now()+'-'+i),String(nm),src==='NDW'?kindOf(p):'Eigen zone',outer,inner,src);if(z)zs.push(z)});
   return zs}
 
 const Q='[out:json][timeout:90];area["ISO3166-1"="NL"][admin_level=2]->.nl;(relation["boundary"="low_emission_zone"](area.nl);way["boundary"="low_emission_zone"](area.nl);relation["type"="boundary"]["name"~"[Zz]ero.?[Ee]missie|[Nn]ul.?[Ee]missie"](area.nl);way["name"~"[Zz]ero.?[Ee]missiezone"](area.nl););out geom;';
 const MIRRORS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
-async function loadOSM(){$('zmsg').textContent='Zones ophalen uit OpenStreetMap\u2026 (kan 30 sec duren)';$('load').disabled=true;
+const NDW='https://data.ndw.nu/api/rest/static-road-data/emission-zones/v1/map';
+function useZones(zs,bron){const own=S.zones.filter(z=>z.src==='eigen');S.zones=own.concat(zs);
+  const hasZE=zs.some(z=>z.kind==='ZE-zone');
+  for(const z of zs)if(!(z.id in S.on))S.on[z.id]=hasZE?z.kind==='ZE-zone':true;
+  save();render();fitAll();$('zmsg').textContent=zs.length+' zones geladen uit '+bron+' ('+new Date().toLocaleDateString('nl-NL')+'). Vink aan welke het alarm moeten geven.'}
+async function loadOSM(){$('load').disabled=true;$('zmsg').textContent='Officiele zones ophalen bij NDW\u2026';
+  try{const r=await fetch(NDW,{headers:{Accept:'application/json'}});if(!r.ok)throw 0;
+    const zs=parseGeoJSON(await r.json(),'NDW');if(zs.length){useZones(zs,'NDW (overheid)');$('load').disabled=false;return}}catch(e){}
+  $('zmsg').textContent='NDW niet bereikbaar, zones ophalen uit OpenStreetMap\u2026 (kan 30 sec duren)';
   for(const u of MIRRORS){try{
       const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(Q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
       if(!r.ok)throw new Error(r.status);const zs=parseOverpass(await r.json());
-      const own=S.zones.filter(z=>z.src==='eigen');S.zones=own.concat(zs);
-      const hasZE=zs.some(z=>z.kind==='ZE-zone');
-      for(const z of zs)if(!(z.id in S.on))S.on[z.id]=hasZE?z.kind==='ZE-zone':true;
-      save();render();$('zmsg').textContent=zs.length+' zones geladen ('+new Date().toLocaleDateString('nl-NL')+'). Vink aan welke het alarm moeten geven.';
+      if(!zs.length)throw 0;useZones(zs,'OpenStreetMap');
       $('load').disabled=false;return}catch(e){}}
-  $('zmsg').textContent='Ophalen mislukt. Controleer je internet en probeer het opnieuw.';$('load').disabled=false}
+  $('zmsg').textContent='Geen zones gevonden of ophalen mislukt. Probeer het opnieuw, of plak zelf een GeoJSON hieronder.';$('load').disabled=false}
 function save(){store.set('zones',S.zones);store.set('zon',S.on)}
 
 /* ---------- kaart ---------- */
@@ -207,7 +213,9 @@ if(window.L){map=L.map('map',{zoomControl:true}).setView([52.2,5.3],7);
   cone=L.polygon([],{color:'#ff9f1a',weight:1,fillOpacity:.18});}
 function drawZones(){if(!map)return;zLayer.clearLayers();
   for(const z of S.zones){const on=!!S.on[z.id];
-    L.polygon([z.outer,...z.inner],{color:on?'#ff3b30':'#7d8a94',weight:on?2:1,fillOpacity:on?.18:.05}).bindTooltip(z.name+' \u00b7 '+z.kind).addTo(zLayer)}}
+    L.polygon([z.outer,...z.inner],{color:on?'#ff3b30':'#7d8a94',weight:on?3:1,fillColor:on?'#ff3b30':'#7d8a94',fillOpacity:on?.28:.08}).bindTooltip(z.name+' \u00b7 '+z.kind,{sticky:true}).on('click',()=>map.fitBounds([[z.bb[0],z.bb[1]],[z.bb[2],z.bb[3]]],{padding:[20,20]})).addTo(zLayer)}}
+function fitAll(){if(!map)return;const zs=S.zones.filter(z=>S.on[z.id]);const l=(zs.length?zs:S.zones);if(!l.length)return;
+  map.fitBounds([[Math.min(...l.map(z=>z.bb[0])),Math.min(...l.map(z=>z.bb[1]))],[Math.max(...l.map(z=>z.bb[2])),Math.max(...l.map(z=>z.bb[3]))]],{padding:[16,16]});S.follow=false}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function render(){const list=S.zones.slice().sort((a,b)=>(a.kind>b.kind?-1:a.kind<b.kind?1:a.name.localeCompare(b.name)));
   $('zones').innerHTML=list.map(z=>'<li><input type="checkbox" id="z_'+esc(z.id)+'" data-id="'+esc(z.id)+'"'+(S.on[z.id]?' checked':'')+'><label for="z_'+esc(z.id)+'">'+esc(z.name)+'<small>'+esc(z.kind)+(z.src==='eigen'?' \u00b7 zelf toegevoegd':'')+'</small></label></li>').join('');
@@ -215,7 +223,7 @@ function render(){const list=S.zones.slice().sort((a,b)=>(a.kind>b.kind?-1:a.kin
 $('zones').addEventListener('change',e=>{const id=e.target.dataset.id;if(!id)return;S.on[id]=e.target.checked;save();drawZones()});
 $('all').onclick=()=>{S.zones.forEach(z=>S.on[z.id]=true);save();render()};
 $('none').onclick=()=>{S.zones.forEach(z=>S.on[z.id]=false);save();render()};
-$('load').onclick=loadOSM;
+$('load').onclick=loadOSM;$('fit').onclick=fitAll;
 $('addgj').onclick=()=>{try{const zs=parseGeoJSON(JSON.parse($('gj').value));if(!zs.length)throw 0;
     zs.forEach(z=>{S.zones.push(z);S.on[z.id]=true});save();render();$('gj').value='';$('zmsg').textContent=zs.length+' eigen zone(s) toegevoegd.'}
   catch(e){$('zmsg').textContent='Die GeoJSON kon ik niet lezen. Er moet een Polygon of MultiPolygon in staan.'}};
@@ -304,7 +312,7 @@ function syncCfg(){for(const k of ['look','buf','near'])cfg[k]=+$(k).value;store
 setInterval(()=>{$('clock').textContent=new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})},1000);
 S.zones=store.get('zones',[]);
 if(S.zones.length){$('zmsg').textContent=S.zones.length+' zones bewaard op deze telefoon.';render();
-  try{const g=L.featureGroup(zLayer.getLayers());map.fitBounds(g.getBounds(),{padding:[10,10]})}catch(e){}}
+  fitAll()}
 else loadOSM();
 }
 </script>
