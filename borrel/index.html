@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Waar borrelen we?</title>
+<meta name="description" content="Maak een borrel aan, deel de link en laat de app de plek kiezen waar iedereen het eerlijkst naartoe reist met het OV.">
+<meta name="theme-color" content="#d9480f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141210);--ink:light-dark(#1a1715,#f3efe9);--mute:light-dark(#6b645c,#a8a097);--panel:light-dark(#f4efe7,#221e1a);--line:light-dark(#ddd5ca,#3a332c);--acc:light-dark(#d9480f,#ff7a3d);--sup:light-dark(#2b6b5e,#6cc3ae);--blu:light-dark(#2f5fb3,#7fa6ee)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--acc);color:#fff}
+header .wrap{padding-block:26px 22px}
+header h1{font-size:clamp(32px,6vw,52px)}
+header p{margin:8px 0 0;max-width:62ch;opacity:.95}
+header a{color:#fff}
+.back{display:inline-block;margin-bottom:10px;font-weight:600;font-size:15px}
+#status{background:var(--panel);font-size:15px}
+#status .wrap{padding-block:10px}
+</style>
+<header><div class="wrap">
+  <a class="back" href="#" id="back" hidden>&#8592; Alle borrels</a>
+  <h1 id="h1">Waar borrelen we?</h1>
+  <p id="lead">Maak een borrel aan, deel de link, en laat iedereen invullen vanaf welk station hij of zij komt. De app kiest de plek waar de groep samen het eerlijkst naartoe reist met het OV.</p>
+</div></header>
+<div id="status"><div class="wrap" id="statusTxt">Borrels laden&#8230;</div></div>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;padding-block:28px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:24px;margin-bottom:12px}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+.f input,.f select{width:100%;height:44px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0 10px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.btn{height:44px;padding:0 16px;border-radius:8px;border:2px solid var(--ink);background:transparent;cursor:pointer;font-weight:600}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.err{color:var(--acc);font-weight:600;font-size:15px}
+.catset{border:0;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.catset legend{font-size:14px;color:var(--mute);padding:0;margin-bottom:6px}
+.chip{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border:2px solid var(--line);border-radius:22px;cursor:pointer;font-weight:600;color:var(--ink);font-size:15px;margin:0;background:var(--bg)}
+.chip input{width:18px;height:18px;accent-color:var(--acc);margin:0}
+.chip:has(input:checked){border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--bg))}
+.sugg{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
+.sugg button{width:100%;text-align:start;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;font-size:15px}
+.sugg button[aria-pressed=true]{border:2px solid var(--acc)}
+.evl{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.evl a{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:center;text-decoration:none;color:inherit;background:var(--panel);border-radius:12px;padding:12px 16px}
+.evl a:hover{outline:2px solid var(--acc)}
+.evl .d{font:700 15px/1.1 "Inter Tight",sans-serif;text-align:center;color:var(--acc)}
+.evl .d b{display:block;font-size:28px}
+.evl .t{font-weight:600}
+.evl .m{font-size:14px;color:var(--mute)}
+.evl .past{opacity:.6}
+</style>
+<main>
+<section id="home" class="wrap grid">
+  <div>
+    <h2>Nieuwe borrel</h2>
+    <form class="f" id="newForm">
+      <label for="nTitle">Naam van de borrel</label>
+      <input id="nTitle" required maxlength="80" placeholder="Vrijdagmiddagborrel oud-collega's">
+      <div class="two">
+        <div><label for="nDate">Datum</label><input id="nDate" type="date" required></div>
+        <div><label for="nTime">Tijd</label><input id="nTime" type="time" value="17:30"></div>
+      </div>
+      <fieldset class="catset"><legend>Wat willen jullie doen?</legend>
+        <label class="chip"><input type="checkbox" name="cat" value="eten"> Eten</label>
+        <label class="chip"><input type="checkbox" name="cat" value="drinken" checked> Drinken</label>
+        <label class="chip"><input type="checkbox" name="cat" value="dansen"> Dansen</label>
+        <label class="chip"><input type="checkbox" name="cat" value="activiteit"> Activiteit</label>
+      </fieldset>
+      <div class="acts"><button class="btn acc" type="submit">Borrel aanmaken</button><span class="err" id="newErr"></span></div>
+    </form>
+    <p class="note">Na het aanmaken krijg je een link om te delen. Iedereen met die link meldt zich aan met zijn vertrekstation. Borrels zijn alleen te vinden via hun link.</p>
+  </div>
+  <div>
+    <h2>Jouw borrels</h2>
+    <ul class="evl" id="evList"></ul>
+  </div>
+</section>
+
+<style>
+.chosen{background:var(--sup);color:#fff;border-radius:12px;padding:14px 18px;margin-top:4px;font-weight:600}
+.invite{background:var(--panel);border-radius:12px;padding:16px 18px}
+.invite input{width:100%;height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font-size:14px}
+.gl{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.gl li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.gl .who{font-weight:600}
+.gl .from{color:var(--mute);font-size:14px}
+.gl .x{display:flex;gap:6px}
+.sm{height:36px;padding:0 10px;font-size:14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+#map{width:100%;height:auto;display:block;background:var(--panel);border-radius:12px;margin-top:8px}
+</style>
+<section id="event" class="wrap grid" hidden>
+  <div>
+    <div class="chosen" id="chosen" hidden></div>
+    <div class="invite" style="margin-top:14px">
+      <h2 style="font-size:20px">Uitnodigen</h2>
+      <p style="margin:0 0 8px;font-size:15px">Deel deze link in de groepsapp. Iedereen met de link kan zich aanmelden, zonder account.</p>
+      <input id="link" readonly aria-label="Uitnodigingslink">
+      <div class="acts"><button class="btn pri" id="copy">Kopieer link</button><a class="btn" id="wa" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)">Deel via WhatsApp</a><span id="copied" class="note" style="margin:0"></span></div>
+      <div id="adminBox" hidden>
+        <p style="margin:14px 0 6px;font-size:15px"><b>Jouw beheerlink.</b> Hiermee beheer je de borrel ook op een ander apparaat. Deel deze niet.</p>
+        <input id="adminLink" readonly aria-label="Beheerlink">
+      </div>
+    </div>
+    <h2 style="margin-top:26px" id="joinH">Ik kom ook</h2>
+    <form class="f" id="joinForm">
+      <div class="two" style="grid-template-columns:minmax(0,1fr) 90px">
+        <div><label for="jName">Naam</label><input id="jName" required maxlength="40"></div>
+        <div><label for="jN">Aantal</label><input id="jN" type="number" min="1" max="20" value="1" inputmode="numeric"></div>
+      </div>
+      <fieldset class="catset" id="modes"><legend>Hoe kom je?</legend>
+        <label class="chip"><input type="radio" name="mode" value="ov" checked> OV</label>
+        <label class="chip"><input type="radio" name="mode" value="fiets"> Fiets</label>
+        <label class="chip"><input type="radio" name="mode" value="auto"> Auto</label>
+      </fieldset>
+      <div id="ovBox"><label for="jSt">Vertrekstation</label><select id="jSt"></select></div>
+      <div id="locBox" hidden>
+        <label for="jPlace">Vanaf waar? (adres of plaats)</label>
+        <div class="two" style="grid-template-columns:minmax(0,1fr) auto"><input id="jPlace" maxlength="80" placeholder="Bijv. Zeist of Dorpsstraat 1, Bunnik" autocomplete="off"><button class="btn" type="button" id="geoBtn">Zoek</button></div>
+        <ul class="sugg" id="sugg"></ul>
+        <div class="acts" style="margin-top:8px"><button class="btn" type="button" id="gpsBtn">Gebruik mijn locatie</button><span class="note" id="locMsg" style="margin:0"></span></div>
+      </div>
+      <div class="acts"><button class="btn acc" type="submit" id="joinBtn">Aanmelden</button><button class="btn" type="button" id="cancelEdit" hidden>Annuleren</button><span class="err" id="joinErr"></span></div>
+      <p class="note">Neem je iemand mee? Zet het aantal op 2. Kom je met de fiets of auto, dan wordt je locatie afgerond op ongeveer een kilometer opgeslagen. Andere gasten zien alleen de plaatsnaam.</p>
+    </form>
+    <h2 style="margin-top:26px">Aanmeldingen <span id="cnt" style="color:var(--mute);font-weight:600"></span></h2>
+    <ul class="gl" id="gList"></ul>
+    <div class="acts" id="orgActs" hidden><button class="btn" id="delEv">Borrel verwijderen</button></div>
+  </div>
+  <div>
+    <h2>Kaart</h2>
+    <svg id="map" viewBox="0 0 250 300" role="img" aria-label="Kaart met vertrekstations en de top vijf locaties"></svg>
+    <p class="note">Groene cirkels: gasten met het OV, blauwe ruiten: met fiets of auto (groter = meer mensen). Oranje nummers: de top vijf.</p>
+  </div>
+</section>
+</main>
+
+<style>
+.res{background:var(--panel)}
+.res .wrap{padding-block:32px 40px}
+.res h2{font-size:clamp(26px,4vw,36px);margin-bottom:6px}
+.sub{color:var(--mute);margin:0 0 20px}
+#out{display:grid;gap:12px}
+.card{background:var(--bg);border-radius:12px;padding:18px 20px;display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 16px}
+.card.top{outline:3px solid var(--acc)}
+.rank{font:700 34px/1 "Inter Tight",sans-serif;color:var(--acc);grid-row:span 3}
+.card h3{font:600 22px/1.2 "Inter Tight",sans-serif}
+.meta{color:var(--mute);font-size:15px}
+.bars{display:grid;gap:4px;margin-top:8px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:14px}
+.bar i{display:block;height:10px;border-radius:5px;background:var(--sup)}
+.bar span:last-child{text-align:end;font-variant-numeric:tabular-nums}
+.links{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:15px;align-items:center}
+.links a{color:var(--acc);font-weight:600}
+.ven{margin-top:12px;display:grid;gap:12px}
+.ven h4{margin:0 0 4px;font:600 15px/1.3 "Inter Tight",sans-serif}
+.ven ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.ven li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;font-size:15px;padding:3px 0;border-bottom:1px solid var(--line)}
+.ven li a{color:var(--ink);font-weight:500}
+.ven li small{color:var(--mute)}
+.ven .none{color:var(--mute);font-size:14px}
+.cnts{font-size:14px;color:var(--sup);font-weight:600}
+details{margin-top:24px;font-size:15px}
+summary{cursor:pointer;font-weight:600}
+</style>
+<section class="res" id="resSec" hidden><div class="wrap">
+  <h2 id="headline">De ultieme borrelplek</h2>
+  <p class="sub" id="sub"></p>
+  <div class="catset" id="chips" role="group" aria-label="Wat willen jullie doen?" style="margin:0 0 18px">
+    <label class="chip"><input type="checkbox" value="eten"> Eten</label>
+    <label class="chip"><input type="checkbox" value="drinken"> Drinken</label>
+    <label class="chip"><input type="checkbox" value="dansen"> Dansen</label>
+    <label class="chip"><input type="checkbox" value="activiteit"> Activiteit</label>
+  </div>
+  <div id="out"></div>
+  <p class="note">Gelegenheden komen uit OpenStreetMap: eten en drinken binnen ongeveer 900 meter van het station, clubs en activiteiten binnen 2,5 km. Check altijd even de openingstijden.</p>
+  <details>
+    <summary>Hoe wordt er gerekend?</summary>
+    <p>Voor elk station in het netwerk berekent de app de reistijd van elke gast. Met het OV: de snelste route over het treinnet, plus 2 minuten per tussenstation voor stoppen en overstappen. Met de fiets: hemelsbreed afstand keer 1,25 omweg, op 15 km/u. Met de auto: afstand keer 1,3 omweg, op 35 km/u voor korte en 80 km/u voor lange ritten, plus 8 minuten voor parkeren. Elke persoon telt even zwaar mee, dus 4 mensen uit Amsterdam wegen 4 keer.</p>
+    <p>De score is het kwadratisch gemiddelde van alle reistijden. Daardoor komt het ideale punt op het gewogen midden te liggen: bij 4 uit Amsterdam en 1 uit Utrecht vier keer dichter bij Amsterdam. E&#233;n heel lange reis telt bovendien extra zwaar.</p>
+    <p>De reistijden zijn benaderingen van intercitytijden, geen live dienstregeling. Check de route even in de reisplanner.</p>
+  </details>
+</div></section>
+
+<script>
+{
+// Waar borrelen we? Borrels staan op fodis.nl (borrel-api.php), de pagina zelf op GitHub Pages.
+const API = /(^|\.)fodis\.nl$/.test(location.hostname) ? '/fly/borrel-api.php'
+  : /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? '../borrel-api.php'   // lokaal testen
+  : 'https://fodis.nl/fly/borrel-api.php';
+const S={
+ac:['Amsterdam Centraal',52.379,4.900],asl:['Amsterdam Sloterdijk',52.389,4.838],az:['Amsterdam Zuid',52.339,4.872],aa:['Amsterdam Amstel',52.346,4.918],ab:['Amsterdam Bijlmer ArenA',52.312,4.947],
+shl:['Schiphol Airport',52.309,4.762],hlm:['Haarlem',52.387,4.638],zd:['Zaandam',52.439,4.813],amr:['Alkmaar',52.638,4.740],hdr:['Den Helder',52.955,4.761],
+ldn:['Leiden Centraal',52.166,4.482],gvc:['Den Haag Centraal',52.081,4.324],gv:['Den Haag HS',52.070,4.322],dt:['Delft',52.007,4.357],rtd:['Rotterdam Centraal',51.925,4.469],
+ddr:['Dordrecht',51.808,4.668],gd:['Gouda',52.017,4.704],ut:['Utrecht Centraal',52.089,5.110],hvs:['Hilversum',52.226,5.181],amf:['Amersfoort Centraal',52.153,5.374],
+alm:['Almere Centrum',52.375,5.217],lls:['Lelystad Centrum',52.509,5.474],zl:['Zwolle',52.505,6.091],apd:['Apeldoorn',52.209,5.970],dv:['Deventer',52.257,6.161],
+aml:['Almelo',52.358,6.654],hgl:['Hengelo',52.262,6.794],es:['Enschede',52.222,6.890],ah:['Arnhem Centraal',51.985,5.899],nm:['Nijmegen',51.843,5.853],
+ht:["'s-Hertogenbosch",51.690,5.293],ehv:['Eindhoven Centraal',51.443,5.481],tb:['Tilburg',51.561,5.084],bd:['Breda',51.595,4.780],rm:['Roermond',51.193,5.993],
+std:['Sittard',51.003,5.858],mt:['Maastricht',50.850,5.706],vl:['Venlo',51.365,6.171],gn:['Groningen',53.211,6.564],asn:['Assen',52.990,6.564],lw:['Leeuwarden',53.196,5.793]
+};
+const E=[['ac','asl',6],['ac','az',11],['ac','aa',9],['az','ab',8],['aa','ab',7],['aa','ut',19],['ab','ut',17],['az','ut',20],['ac','ut',27],
+['ac','hlm',15],['asl','hlm',10],['ac','zd',9],['asl','zd',6],['zd','amr',22],['amr','hdr',37],['az','shl',7],['ac','shl',15],['asl','shl',10],
+['shl','ldn',15],['hlm','ldn',17],['ldn','gvc',12],['ldn','gv',13],['gvc','gv',5],['gv','dt',7],['dt','rtd',13],['gvc','rtd',23],['shl','rtd',20],
+['rtd','ddr',15],['rtd','bd',23],['ddr','bd',17],['rtd','gd',18],['gvc','gd',20],['gd','ut',18],['ut','amf',15],['ut','hvs',18],['hvs','ac',23],
+['hvs','amf',16],['ac','alm',21],['az','alm',22],['alm','lls',15],['lls','zl',22],['amf','zl',35],['amf','apd',23],['apd','dv',10],['dv','zl',25],
+['dv','aml',30],['aml','hgl',10],['hgl','es',8],['ut','ah',35],['ah','nm',13],['ut','ht',28],['ht','ehv',20],['ht','nm',30],['bd','tb',14],
+['tb','ht',15],['tb','ehv',22],['ehv','vl',33],['ehv','rm',28],['vl','rm',25],['rm','std',15],['std','mt',15],['zl','asn',42],['asn','gn',17],['zl','lw',55]
+];
+const ids=Object.keys(S),adj={};
+ids.forEach(i=>adj[i]=[]);
+E.forEach(([a,b,w])=>{adj[a].push([b,w]);adj[b].push([a,w])});
+const cache={};
+function dij(src){
+  if(cache[src])return cache[src];
+  const d={},done={};ids.forEach(i=>d[i]=Infinity);d[src]=0;
+  for(;;){
+    let u=null;for(const i of ids)if(!done[i]&&(u===null||d[i]<d[u]))u=i;
+    if(u===null||d[u]===Infinity)break;done[u]=1;
+    for(const [v,w] of adj[u]){const c=d[u]+w+(u===src?0:2);if(c<d[v])d[v]=c}
+  }
+  return cache[src]=d;
+}
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = i => document.getElementById(i);
+const CATS = {eten: 'Eten', drinken: 'Drinken', dansen: 'Dansen', activiteit: 'Activiteit'};
+const sorted = [...ids].sort((a, b) => S[a][0].localeCompare(S[b][0], 'nl'));
+$('jSt').innerHTML = sorted.map(i => `<option value="${i}"${i === 'ut' ? ' selected' : ''}>${esc(S[i][0])}</option>`).join('');
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+if (!$('nDate').value) $('nDate').value = today();
+const fmtDate = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ''); if (!m) return ''; return new Date(+m[1], m[2]-1, +m[3]).toLocaleDateString('nl-NL', {weekday: 'long', day: 'numeric', month: 'long'}); };
+
+// Mijn borrels en sleutels, alleen in deze browser
+const KEY = 'borrel-mine-v1';
+let mine = {};
+try { mine = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+const saveMine = () => { try { localStorage.setItem(KEY, JSON.stringify(mine)); } catch (e) {} };
+const remember = ev => { const m = mine[ev.id] || (mine[ev.id] = {keys: {}}); m.title = ev.title; m.date = ev.date; m.time = ev.time; m.chosen = ev.chosen; saveMine(); };
+
+async function api(body) {
+  const r = await fetch(API, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const j = await r.json().catch(() => ({error: 'Onverwacht antwoord van de server'}));
+  if (!r.ok || j.error) throw new Error(j.error || 'Er ging iets mis');
+  return j;
+}
+
+let ev = null, cur = null, loadErr = '', editId = null, poll = null, cats = null;
+const status = t => { $('statusTxt').textContent = t; $('status').hidden = !t; };
+
+// Route: #b-xxxxxxxxxx (uitnodiging) of #b-xxxxxxxxxx.SLEUTEL (beheerlink)
+function readHash() {
+  const m = /^#(b-[a-z0-9]{10})(?:\.([0-9a-f]{32}))?$/.exec(location.hash);
+  if (!m) return null;
+  if (m[2]) { (mine[m[1]] || (mine[m[1]] = {keys: {}})).admin = m[2]; saveMine(); history.replaceState(null, '', '#' + m[1]); }
+  return m[1];
+}
+
+async function load() {
+  if (!cur) return;
+  try {
+    const r = await fetch(`${API}?id=${cur}`, {cache: 'no-store'});
+    const j = await r.json();
+    if (!r.ok || j.error) throw new Error(j.error || 'Fout');
+    ev = j; loadErr = ''; remember(ev); status('');
+  } catch (e) { loadErr = e.message; if (!ev) status(''); }
+  render();
+}
+
+function show() {
+  const r = readHash();
+  if (r !== cur) { cur = r; ev = null; editId = null; cats = null; loadErr = ''; clearInterval(poll); if (cur) { status('Borrel laden...'); load(); poll = setInterval(() => { if (!document.hidden) load(); }, 15000); } }
+  $('home').hidden = !!cur; $('back').hidden = !cur;
+  if (!cur) { status(''); $('event').hidden = true; $('resSec').hidden = true; }
+  render();
+}
+addEventListener('hashchange', show);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && cur) load(); });
+
+function render() {
+  if (!cur) { renderHome(); return; }
+  if (!ev) {
+    $('h1').textContent = loadErr ? 'Borrel niet gevonden' : 'Borrel laden...';
+    $('lead').textContent = loadErr ? 'Deze borrel bestaat niet (meer), of de link klopt niet helemaal.' : '';
+    $('event').hidden = true; $('resSec').hidden = true; return;
+  }
+  const m = mine[ev.id] || {keys: {}}, org = !!m.admin;
+  $('event').hidden = false; $('resSec').hidden = false;
+  $('h1').textContent = ev.title || 'Borrel';
+  $('lead').textContent = [fmtDate(ev.date), ev.time ? `vanaf ${ev.time}` : ''].filter(Boolean).join(' \u00b7 ');
+  const link = location.href.split('#')[0] + '#' + ev.id;
+  $('link').value = link;
+  $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(`${ev.title} (${fmtDate(ev.date)}${ev.time ? ', ' + ev.time : ''}). Vul in vanaf welk station je komt, dan kiest de app de plek: ${link}`);
+  $('adminBox').hidden = !org;
+  if (org) $('adminLink').value = link + '.' + m.admin;
+  $('orgActs').hidden = !org;
+  const ch = ev.chosen && S[ev.chosen];
+  $('chosen').hidden = !ch;
+  if (ch) $('chosen').textContent = `Het wordt: ${S[ev.chosen][0]}. De organisator heeft de plek vastgezet.`;
+  const guests = ev.guests || [];
+  const tot = guests.reduce((s, g) => s + (g.n | 0), 0);
+  $('cnt').textContent = tot ? `(${tot})` : '';
+  $('gList').innerHTML = guests.length ? [...guests].sort((a, b) => a.at - b.at).map(g => {
+    const own = !!m.keys[g.gid], can = own || org;
+    return `<li><div><div class="who">${esc(g.name)}${g.n > 1 ? ` +${g.n - 1}` : ''}${own ? ' <span class="from">(jij)</span>' : ''}</div><div class="from">${esc(fromTxt(g))}</div></div>
+    <div class="x">${own ? `<button class="sm" data-edit="${esc(g.gid)}">Wijzig</button>` : ''}${can ? `<button class="sm" data-del="${esc(g.gid)}">Verwijder</button>` : ''}</div></li>`;
+  }).join('') : '<li class="from">Nog niemand aangemeld. Wees de eerste!</li>';
+  const anyOwn = guests.some(g => m.keys[g.gid]);
+  $('joinH').textContent = editId ? 'Aanmelding wijzigen' : (anyOwn ? 'Nog iemand aanmelden' : 'Ik kom ook');
+  $('joinBtn').textContent = editId ? 'Opslaan' : 'Aanmelden'; $('cancelEdit').hidden = !editId;
+  if (!cats) cats = [...(ev.cats || ['drinken'])];
+  $('chips').querySelectorAll('input').forEach(i => i.checked = cats.includes(i.value));
+  if (loadErr) status('Verversen lukte even niet, we proberen het zo opnieuw.');
+  renderResults(org);
+}
+
+function renderHome() {
+  $('h1').textContent = 'Waar borrelen we?';
+  $('lead').textContent = 'Maak een borrel aan, deel de link, en laat iedereen invullen vanaf welk station hij of zij komt. De app kiest de plek waar de groep samen het eerlijkst naartoe reist met het OV, met echte cafes, restaurants, clubs en activiteiten in de buurt.'.replace('cafes', 'caf\u00e9s');
+  const t = today(), list = Object.entries(mine).map(([id, e]) => ({id, ...e})).filter(e => e.title);
+  const up = list.filter(e => (e.date || '') >= t).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const past = list.filter(e => (e.date || '') < t).sort((a, b) => b.date.localeCompare(a.date));
+  const li = (e, p) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(e.date || ''); const mon = m ? new Date(+m[1], m[2]-1, +m[3]).toLocaleDateString('nl-NL', {month: 'short'}) : '';
+    return `<li class="${p ? 'past' : ''}"><a href="#${esc(e.id)}"><div class="d"><b>${m ? +m[3] : '?'}</b>${esc(mon)}</div><div><div class="t">${esc(e.title)}</div><div class="m">${esc(fmtDate(e.date))}${e.time ? ' \u00b7 ' + esc(e.time) : ''}${e.admin ? ' \u00b7 jij organiseert' : ''}${e.chosen && S[e.chosen] ? ' \u00b7 ' + esc(S[e.chosen][0]) : ''}</div></div></a></li>`; };
+  $('evList').innerHTML = (up.map(e => li(e)).join('') + past.map(e => li(e, 1)).join('')) || '<li class="note">Nog geen borrels in deze browser. Maak er een aan, of open de link die je kreeg.</li>';
+}
+
+// Uitgaansgelegenheden per station (via borrel-api.php, gecachet)
+const VEN = {};
+let venQueue = Promise.resolve();
+function venues(st) {
+  if (VEN[st]) return;
+  VEN[st] = 'loading';
+  venQueue = venQueue.then(async () => {
+    try {
+      const r = await fetch(`${API}?venues=${st}&lat=${S[st][1]}&lon=${S[st][2]}`);
+      const j = await r.json();
+      if (!r.ok || j.error) throw new Error(j.error);
+      VEN[st] = j;
+    } catch (e) { VEN[st] = 'error'; }
+    renderResults(!!(ev && mine[ev.id]?.admin));
+  });
+}
+
+// Reistijd van een gast naar station c, in minuten
+const kmTo = (lat, lon, c) => { const dy = (S[c][1] - lat) * 111.32, dx = (S[c][2] - lon) * 111.32 * Math.cos(lat * Math.PI / 180); return Math.sqrt(dx * dx + dy * dy); };
+function tripTime(g, c) {
+  if ((g.mode || 'ov') === 'ov') return dij(g.st)[c];
+  const d = kmTo(g.lat, g.lon, c);
+  if (g.mode === 'fiets') return d * 1.25 / 15 * 60;
+  const road = d * 1.3; return 8 + (road < 15 ? road / 35 : 15 / 35 + (road - 15) / 80) * 60;
+}
+const okGuest = g => g.n > 0 && ((g.mode || 'ov') === 'ov' ? !!S[g.st] : isFinite(g.lat) && isFinite(g.lon));
+const MODE = {ov: 'OV', fiets: 'fiets', auto: 'auto'};
+const fromTxt = g => (g.mode || 'ov') === 'ov' ? `vanaf ${S[g.st]?.[0] || '?'}` : `vanaf ${g.place || 'eigen locatie'} (${MODE[g.mode]})`;
+
+function travel() {
+  const ppl = (ev?.guests || []).filter(okGuest); const N = ppl.reduce((s, r) => s + r.n, 0);
+  if (!N) return [];
+  return ids.map(c => { let sq = 0, sum = 0, max = 0; const per = ppl.map(r => { const tt = tripTime(r, c); sq += r.n * tt * tt; sum += r.n * tt; if (tt > max) max = tt; return {r, t: tt}; });
+    return {c, score: Math.sqrt(sq / N), avg: sum / N, max, per}; }).sort((a, b) => a.score - b.score || a.max - b.max);
+}
+
+// Top 8 op reistijd; stations met iets van elke gekozen soort gaan voor
+function rank() {
+  const all = travel().slice(0, 8);
+  all.forEach(l => venues(l.c));
+  const fits = l => { const v = VEN[l.c]; if (!v || typeof v !== 'object') return 1; return cats.every(k => v[k] && v[k].length) ? 2 : 0; };
+  return all.map((l, i) => ({...l, fit: fits(l), i})).sort((a, b) => (b.fit > 0) - (a.fit > 0) || a.i - b.i).slice(0, 5);
+}
+
+const px = (lat, lon) => [(lon - 3.2) * 61.6, (53.65 - lat) * 100];
+function drawMap(top) {
+  const lines = E.map(([a, b]) => { const p = px(S[a][1], S[a][2]), q = px(S[b][1], S[b][2]); return `<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="var(--line)" stroke-width="1.2"/>`; }).join('');
+  const dots = ids.map(i => { const [x, y] = px(S[i][1], S[i][2]); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.6" fill="var(--mute)"/>`; }).join('');
+  const cnt = {}, own = []; (ev?.guests || []).filter(okGuest).forEach(g => { if ((g.mode || 'ov') === 'ov') cnt[g.st] = (cnt[g.st] || 0) + g.n; else own.push(g); });
+  const ownDots = own.map(g => { const [x, y] = px(g.lat, g.lon), r = 3 + Math.sqrt(g.n) * 2; return `<rect x="${(x - r).toFixed(1)}" y="${(y - r).toFixed(1)}" width="${(2 * r).toFixed(1)}" height="${(2 * r).toFixed(1)}" transform="rotate(45 ${x.toFixed(1)} ${y.toFixed(1)})" fill="var(--blu)" fill-opacity=".35" stroke="var(--blu)"/>`; }).join('');
+  const orig = Object.entries(cnt).map(([i, n]) => { const [x, y] = px(S[i][1], S[i][2]); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(3 + Math.sqrt(n) * 2.4).toFixed(1)}" fill="var(--sup)" fill-opacity=".35" stroke="var(--sup)"/>`; }).join('');
+  const tops = top.map((tt, k) => [tt, k]).reverse().map(([tt, k]) => { const [x, y] = px(S[tt.c][1], S[tt.c][2]); const right = x < 170;
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${k ? 5 : 6.5}" fill="var(--acc)"/><text x="${x.toFixed(1)}" y="${(y + 2.6).toFixed(1)}" text-anchor="middle" font-size="${k ? 6.5 : 8}" font-weight="700" fill="#fff">${k + 1}</text>${k ? '' : `<text x="${(right ? x + 9 : x - 9).toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="${right ? 'start' : 'end'}" font-size="8.5" font-weight="600" fill="var(--ink)">${esc(S[tt.c][0])}</text>`}`; }).join('');
+  $('map').innerHTML = lines + dots + orig + ownDots + tops;
+}
+
+const dist = d => d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1).replace('.', ',')} km`;
+function venueHtml(st) {
+  const v = VEN[st];
+  if (v === 'loading' || !v) return '<div class="ven"><span class="none">Cafes en meer zoeken...</span></div>'.replace('Cafes', 'Caf\u00e9s');
+  if (v === 'error') return '<div class="ven"><span class="none">Gelegenheden konden niet geladen worden.</span></div>';
+  const city = S[st][0].replace(/ (Centraal|Centrum|Airport|HS|ArenA)$/, '');
+  return `<div class="ven">${cats.map(k => { const list = (v[k] || []).slice(0, 5);
+    return `<div><h4>${CATS[k]}</h4>${list.length ? `<ul>${list.map(p => {
+      const href = p.web && /^https:\/\//.test(p.web) ? p.web : `https://www.google.com/maps/search/${encodeURIComponent(p.name + ' ' + city)}`;
+      return `<li><span><a href="${esc(href)}" target="_blank" rel="noopener">${esc(p.name)}</a> <small>${esc(p.kind)}${p.cuisine ? ', ' + esc(p.cuisine) : ''}</small></span><small>${dist(p.d)}</small></li>`; }).join('')}</ul>` : '<span class="none">Niets gevonden in de buurt.</span>'}</div>`; }).join('')}</div>`;
+}
+
+function renderResults(org) {
+  if (!ev) return;
+  const list = rank(); drawMap(list);
+  if (!list.length) { $('headline').textContent = 'De ultieme borrelplek'; $('sub').textContent = 'Zodra er mensen zijn aangemeld, verschijnt hier de beste plek.'; $('out').innerHTML = ''; return; }
+  const b = list[0];
+  $('headline').textContent = `Beste plek: ${S[b.c][0]}`;
+  $('sub').textContent = `Gemiddeld ${Math.round(b.avg)} minuten reizen, niemand langer dan ${Math.round(b.max)} minuten.`;
+  const mx = Math.max(...list.flatMap(l => l.per.map(p => p.t)), 1);
+  $('out').innerHTML = list.map((l, k) => { const nm = S[l.c][0], v = VEN[l.c];
+    const cn = v && typeof v === 'object' ? cats.map(c => `${(v[c] || []).length >= 25 ? '25+' : (v[c] || []).length} ${CATS[c].toLowerCase()}`).join(' \u00b7 ') : '';
+    return `<article class="card${k ? '' : ' top'}"><div class="rank">${k + 1}</div><h3>${esc(nm)}</h3>
+    <div class="meta">gemiddeld ${Math.round(l.avg)} min \u00b7 langste reis ${Math.round(l.max)} min${cn ? `<br><span class="cnts">${cn}</span>` : ''}</div>
+    <div><div class="bars">${l.per.map(p => `<div class="bar"><span>${esc(p.r.name)}${p.r.n > 1 ? ' \u00d7' + p.r.n : ''}</span><span><i style="width:${(Math.max(p.t, .5) / mx * 100).toFixed(1)}%"></i></span><span>${Math.round(p.t)} min</span></div>`).join('')}</div>
+    ${venueHtml(l.c)}
+    <div class="links"><a href="https://www.ns.nl/reisplanner" target="_blank" rel="noopener">NS-reisplanner</a>${org ? (ev.chosen === l.c ? '<button class="sm" data-unpick>Keuze loslaten</button>' : `<button class="sm" data-pick="${l.c}">Kies deze plek</button>`) : ''}</div></div></article>`; }).join('');
+}
+
+// Vervoer en locatie in het aanmeldformulier
+let loc = null;
+const mode = () => document.querySelector('#modes input:checked').value;
+function syncMode() { const ov = mode() === 'ov'; $('ovBox').hidden = !ov; $('locBox').hidden = ov; }
+$('modes').addEventListener('change', syncMode);
+function setLoc(l) { loc = l; $('locMsg').textContent = l ? `Gekozen: ${l.place}` : ''; }
+let sugg = [];
+async function geoSearch() {
+  const q = $('jPlace').value.trim(); if (q.length < 2) return;
+  $('locMsg').textContent = 'Zoeken...'; $('sugg').innerHTML = '';
+  try { const r = await fetch(`${API}?geo=${encodeURIComponent(q)}`); const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error);
+    sugg = j.results || [];
+    $('sugg').innerHTML = sugg.map((p, i) => `<li><button type="button" data-sug="${i}" aria-pressed="false">${esc(p.label)}</button></li>`).join('');
+    $('locMsg').textContent = sugg.length ? 'Kies de juiste plek.' : 'Niets gevonden, probeer een plaatsnaam.';
+    if (sugg.length === 1) pickSug(0);
+  } catch (e) { $('locMsg').textContent = 'Zoeken lukte niet.'; }
+}
+function pickSug(i) { const p = sugg[i]; if (!p) return; setLoc({lat: p.lat, lon: p.lon, place: p.place}); $('sugg').querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-pressed', k === i)); }
+$('geoBtn').addEventListener('click', geoSearch);
+$('jPlace').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); geoSearch(); } });
+$('jPlace').addEventListener('input', () => { setLoc(null); $('sugg').innerHTML = ''; });
+$('sugg').addEventListener('click', e => { const b = e.target.closest('[data-sug]'); if (b) pickSug(+b.dataset.sug); });
+$('gpsBtn').addEventListener('click', () => {
+  if (!navigator.geolocation) { $('locMsg').textContent = 'Je browser kan je locatie niet geven.'; return; }
+  $('locMsg').textContent = 'Locatie opvragen...';
+  navigator.geolocation.getCurrentPosition(async p => {
+    const lat = p.coords.latitude, lon = p.coords.longitude; let place = 'eigen locatie';
+    try { const r = await fetch(`${API}?rev=${lat.toFixed(3)},${lon.toFixed(3)}`); const j = await r.json(); if (j.place) place = j.place; } catch (e) {}
+    $('jPlace').value = place; $('sugg').innerHTML = ''; setLoc({lat, lon, place});
+  }, () => { $('locMsg').textContent = 'Locatie niet beschikbaar. Typ een plaats.'; }, {timeout: 10000, maximumAge: 600000});
+});
+
+const fail = (el, e) => { $(el).textContent = e?.message || 'Er ging iets mis.'; };
+
+$('newForm').addEventListener('submit', async e => {
+  e.preventDefault(); $('newErr').textContent = '';
+  const c = [...document.querySelectorAll('#newForm input[name=cat]:checked')].map(i => i.value);
+  try {
+    const r = await api({action: 'create', title: $('nTitle').value.trim(), date: $('nDate').value, time: $('nTime').value, cats: c});
+    mine[r.id] = {keys: {}, admin: r.admin}; remember(r);
+    $('nTitle').value = ''; location.hash = r.id;
+  } catch (err) { fail('newErr', err); }
+});
+$('joinForm').addEventListener('submit', async e => {
+  e.preventDefault(); $('joinErr').textContent = '';
+  if (!cur) return;
+  const m = mine[cur] || (mine[cur] = {keys: {}});
+  const data = {id: cur, name: $('jName').value.trim(), mode: mode(), st: $('jSt').value, n: Math.max(1, Math.min(20, parseInt($('jN').value) || 1))};
+  if (data.mode !== 'ov') { if (!loc) { $('joinErr').textContent = 'Zoek en kies eerst je plek, of gebruik je locatie.'; return; } Object.assign(data, {lat: loc.lat, lon: loc.lon, place: loc.place}); }
+  try {
+    if (editId) ev = await api({...data, action: 'edit', gid: editId, key: m.keys[editId], admin: m.admin});
+    else { const r = await api({...data, action: 'join'}); m.keys[r.gid] = r.key; ev = r; }
+    remember(ev); editId = null; $('jN').value = 1; $('jName').value = ''; render();
+  } catch (err) { fail('joinErr', err); }
+});
+$('cancelEdit').addEventListener('click', () => { editId = null; $('jName').value = ''; $('jN').value = 1; render(); });
+$('gList').addEventListener('click', async e => {
+  const ed = e.target.closest('[data-edit]'), dl = e.target.closest('[data-del]');
+  const m = mine[cur] || {keys: {}};
+  if (ed) { const g = ev.guests.find(x => x.gid === ed.dataset.edit); if (!g) return; editId = g.gid; $('jName').value = g.name; $('jN').value = g.n;
+    const md = g.mode || 'ov'; document.querySelector(`#modes input[value=${md}]`).checked = true; syncMode();
+    if (md === 'ov') $('jSt').value = g.st; else { $('jPlace').value = g.place || ''; $('sugg').innerHTML = ''; setLoc({lat: g.lat, lon: g.lon, place: g.place || 'eigen locatie'}); } render(); $('jName').focus(); }
+  if (dl) { try { ev = await api({action: 'leave', id: cur, gid: dl.dataset.del, key: m.keys[dl.dataset.del], admin: m.admin}); delete m.keys[dl.dataset.del]; remember(ev); render(); } catch (err) { fail('joinErr', err); } }
+});
+$('chips').addEventListener('change', async () => {
+  const c = [...$('chips').querySelectorAll('input:checked')].map(i => i.value);
+  cats = c.length ? c : ['drinken'];
+  render();
+  const m = mine[cur];
+  if (m?.admin) { try { ev = await api({action: 'cats', id: cur, cats, admin: m.admin}); } catch (e) {} }
+});
+$('out').addEventListener('click', async e => {
+  const p = e.target.closest('[data-pick]'), u = e.target.closest('[data-unpick]');
+  if (!p && !u) return;
+  try { ev = await api({action: 'choose', id: cur, chosen: p ? p.dataset.pick : '', admin: mine[cur]?.admin}); remember(ev); render(); window.scrollTo({top: 0, behavior: 'smooth'}); }
+  catch (err) { status(err.message); }
+});
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('link').value); $('copied').textContent = 'Gekopieerd!'; }
+  catch (e) { $('link').select(); $('copied').textContent = 'Selecteer en kopieer de link hierboven.'; }
+});
+let armed = false;
+$('delEv').addEventListener('click', async () => {
+  if (!armed) { armed = true; $('delEv').textContent = 'Zeker weten? Klik nogmaals'; setTimeout(() => { armed = false; $('delEv').textContent = 'Borrel verwijderen'; }, 4000); return; }
+  try { await api({action: 'delete', id: cur, admin: mine[cur]?.admin}); delete mine[cur]; saveMine(); location.hash = ''; }
+  catch (err) { status(err.message); }
+});
+
+syncMode();
+show();
+
+}
+</script>
+
+</body>
+</html>

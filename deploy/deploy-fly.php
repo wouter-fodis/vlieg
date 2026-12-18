@@ -15,6 +15,7 @@ $FILES  = [
     // bestand in de repo => controle dat het geen foutpagina is
     'index.html' => function ($b) { return stripos($b, '</html>') !== false; },
     'proxy.php'  => function ($b) { return strpos(ltrim($b), '<?php') === 0; },
+    'borrel-api.php' => function ($b) { return strpos(ltrim($b), '<?php') === 0; },
 ];
 
 function fetch($url, $ua = 'fodis-fly-deploy') {

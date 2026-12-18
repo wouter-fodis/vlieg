@@ -13,6 +13,8 @@ Live: https://fodis.nl/fly/ · Repo: `wouter-fodis/vlieg` (publiek, geen geheime
 | `index.html` | De hele app: HTML, CSS en JS in één bestand, geen build-stap. |
 | `proxy.php` | Haalt alle externe data op namens de browser (CORS), met een cache en een whitelist van hosts. Bevat ook `?icy=<zender-uuid>` voor de radiotekst. |
 | `zone-alarm/index.html` | Losse app (los van DJ Vliegtuig): alarm bij naderen van een zero-emissiezone. GPS + rijrichting, zones uit Overpass of eigen GeoJSON, alles in `localStorage`. Ook puur ASCII. |
+| `borrel/index.html` | Losse app (los van DJ Vliegtuig): borrel-planner. Draait op GitHub Pages (`wouter-fodis.github.io/vlieg/borrel/`), praat met `borrel-api.php` op fodis.nl (lokaal: `../borrel-api.php`). Puur ASCII. Ingebakken treinnetwerk (`S` stations, `E` verbindingen met minuten), Dijkstra + 2 min per tussenstation. Fiets: hemelsbreed x 1,25 op 15 km/u; auto: x 1,3, 35 km/u tot 15 km dan 80 km/u, + 8 min parkeren. Score = kwadratisch gemiddelde van alle reistijden, gewogen per persoon. Top 8 op reistijd, stations met iets van elke gekozen soort (eten/drinken/dansen/activiteit) gaan voor, top 5 getoond. "Mijn borrels" en sleutels alleen in `localStorage` `borrel-mine-v1`; beheerlink = `#b-<id>.<adminsleutel>`. Ververst elke 15 s. |
+| `borrel-api.php` | Opslag voor de borrel-app: een JSON-bestand per borrel in `domains/fodis.nl/fly-borrel/` (reserve `fly/borrel-data/` met .htaccess). Geen accounts: organisator en elke gast krijgen een sleutel, alleen de hash wordt bewaard. Fiets/auto-locaties afgerond op 2 decimalen (~1 km). Ook `?venues=<station>&lat&lon` (Overpass, 1 dag cache in `venues/`), `?geo=` en `?rev=` (Nominatim, alleen NL, 1 dag cache in `geo/`). CORS voor github.io en fodis.nl. |
 | `deploy/deploy-fly.php` | Deployscript. Staat op de server in `/home/fodis/deploy-fly.php`, niet in deze map. |
 
 ## Vormgeving
@@ -36,7 +38,7 @@ Futuristische luchthaven (jaren 60, grijs), sinds 10 okt 2026. Alles staat in ee
 2. Een cronjob op de DirectAdmin-server (gebruiker `fodis`) draait **elke minuut**:
    `/usr/local/bin/php -q /home/fodis/deploy-fly.php >> /home/fodis/deploy-fly.log 2>&1`
 3. Het script vraagt de nieuwste commit op via `github.com/<repo>.git/info/refs`, zonder API-limiet. Is die nieuw, dan haalt het `index.html` en `proxy.php` van precies die commit op via raw.githubusercontent.com en vervangt het ze atomair in `public_html/fly/`. De laatst uitgerolde commit staat in `/home/fodis/.deploy-fly-commit`.
-4. Alleen `index.html` en `proxy.php` worden uitgerold. Een nieuw bestand moet dus ook in `$FILES` in het deployscript, en dat script moet je met de hand op de server vervangen.
+4. Alleen `index.html`, `proxy.php` en `borrel-api.php` worden uitgerold (de rest, zoals `borrel/`, staat op GitHub Pages). Een nieuw bestand moet dus ook in `$FILES` in het deployscript, en dat script moet je met de hand op de server vervangen.
 
 Let op: fodis.nl is een WordPress-site van het bedrijf. `public_html` in de thuismap is een symlink naar `domains/fodis.nl/public_html`.
 
