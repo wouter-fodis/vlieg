@@ -1,10 +1,10 @@
 <?php
 // Borrel-app (borrel/ op GitHub Pages): proxy.php?borrel=1 plus de parameters van borrel-api.php.
 // proxy.php wordt altijd uitgerold; borrel-api.php haalt hij zelf van GitHub als die
-// ontbreekt of ouder is dan een uur. Zo hoeft het deployscript op de server niet aangepast.
+// ontbreekt of ouder is dan 5 minuten. Zo hoeft het deployscript op de server niet aangepast.
 if (isset($_GET['borrel'])) {
     $bf = __DIR__ . '/borrel-api.php';
-    if (!is_file($bf) || filemtime($bf) < time() - 3600) {
+    if (!is_file($bf) || filemtime($bf) < time() - 300) {
         $ch = curl_init('https://raw.githubusercontent.com/wouter-fodis/vlieg/main/borrel-api.php');
         curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10, CURLOPT_USERAGENT => 'fodis-borrel']);
         $body = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
@@ -12,7 +12,7 @@ if (isset($_GET['borrel'])) {
             file_put_contents("$bf.tmp", $body, LOCK_EX);
             rename("$bf.tmp", $bf);                    // in een keer vervangen
         } elseif (is_file($bf)) {
-            @touch($bf);                               // GitHub even weg: oude versie blijft, over een uur opnieuw
+            @touch($bf);                               // GitHub even weg: oude versie blijft, over 5 minuten opnieuw
         }
     }
     if (is_file($bf)) { require $bf; exit; }
