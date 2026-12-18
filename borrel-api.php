@@ -115,9 +115,12 @@ if (isset($_GET['venues'])) {
         'nwr["sport"~"^(laser_tag|10pin|9pin|bowling|billiards|karting|darts)$"]["name"](around:2500,%1$F,%2$F);' .
         ');out center tags;', $lat, $lon);
     $json = null;
-    foreach (['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'] as $ep) {
+    // De hoofdserver zit soms vol (502, meteen); dan door naar de volgende.
+    @set_time_limit(120);
+    foreach (['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+              'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'] as $ep) {
         $ch = curl_init($ep);
-        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 30, CURLOPT_POST => true,
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 35, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => 'data=' . urlencode($q), CURLOPT_USERAGENT => 'fodis-borrel (fodis.nl)']);
         $body = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
         if ($code === 200 && ($j = json_decode($body, true)) && isset($j['elements'])) { $json = $j; break; }

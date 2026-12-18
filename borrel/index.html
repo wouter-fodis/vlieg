@@ -309,7 +309,7 @@ function render() {
   $('event').hidden = false; $('resSec').hidden = false;
   $('h1').textContent = ev.title || 'Borrel';
   $('lead').textContent = [fmtDate(ev.date), ev.time ? `vanaf ${ev.time}` : ''].filter(Boolean).join(' \u00b7 ');
-  const link = location.href.split('#')[0] + '#' + ev.id;
+  const link = location.origin + location.pathname + '#' + ev.id;
   $('link').value = link;
   $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(`${ev.title} (${fmtDate(ev.date)}${ev.time ? ', ' + ev.time : ''}). Vul in vanaf welk station je komt, dan kiest de app de plek: ${link}`);
   $('adminBox').hidden = !org;
@@ -347,20 +347,21 @@ function renderHome() {
 }
 
 // Uitgaansgelegenheden per station (via borrel-api.php, gecachet)
-const VEN = {};
-let venQueue = Promise.resolve();
+const VEN = {}, venFail = {};
+const venWait = []; let venBusy = 0;
 function venues(st) {
+  if (VEN[st] === 'error' && Date.now() - venFail[st] > 60000) delete VEN[st];   // na een minuut opnieuw proberen
   if (VEN[st]) return;
-  VEN[st] = 'loading';
-  venQueue = venQueue.then(async () => {
-    try {
-      const r = await fetch(`${API}&venues=${st}&lat=${S[st][1]}&lon=${S[st][2]}`);
-      const j = await r.json();
-      if (!r.ok || j.error) throw new Error(j.error);
-      VEN[st] = j;
-    } catch (e) { VEN[st] = 'error'; }
-    renderResults(!!(ev && mine[ev.id]?.admin));
-  });
+  VEN[st] = 'loading'; venWait.push(st); venNext();
+}
+// Maximaal 3 tegelijk ophalen; de eerste keer per station kan het even duren (daarna een dag gecachet)
+function venNext() {
+  while (venBusy < 3 && venWait.length) {
+    const st = venWait.shift(); venBusy++;
+    fetch(`${API}&venues=${st}&lat=${S[st][1]}&lon=${S[st][2]}`).then(r => r.json().then(j => { if (!r.ok || j.error) throw new Error(j.error); VEN[st] = j; }))
+      .catch(() => { VEN[st] = 'error'; venFail[st] = Date.now(); })
+      .finally(() => { venBusy--; venNext(); renderResults(!!(ev && mine[ev.id]?.admin)); });
+  }
 }
 
 // Reistijd van een gast naar station c, in minuten
@@ -442,7 +443,7 @@ async function geoSearch() {
   const q = $('jPlace').value.trim(); if (q.length < 2) return;
   $('locMsg').textContent = 'Zoeken...'; $('sugg').innerHTML = '';
   try { const r = await fetch(`${API}&geo=${encodeURIComponent(q)}`); const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error);
-    sugg = j.results || [];
+    sugg = (j.results || []).filter((p, i, a) => a.findIndex(x => x.label === p.label) === i);
     $('sugg').innerHTML = sugg.map((p, i) => `<li><button type="button" data-sug="${i}" aria-pressed="false">${esc(p.label)}</button></li>`).join('');
     $('locMsg').textContent = sugg.length ? 'Kies de juiste plek.' : 'Niets gevonden, probeer een plaatsnaam.';
     if (sugg.length === 1) pickSug(0);
