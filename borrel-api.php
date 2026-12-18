@@ -114,7 +114,7 @@ if (isset($_GET['venues'])) {
         'nwr["leisure"~"^(bowling_alley|escape_game|amusement_arcade|miniature_golf|trampoline_park)$"]["name"](around:2500,%1$F,%2$F);' .
         'nwr["sport"~"^(laser_tag|10pin|9pin|bowling|billiards|karting|darts)$"]["name"](around:2500,%1$F,%2$F);' .
         ');out center tags;', $lat, $lon);
-    $json = null;
+    $json = null; $tried = [];
     // De hoofdserver zit soms vol (502, meteen); dan door naar de volgende.
     @set_time_limit(120);
     foreach (['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
@@ -122,12 +122,13 @@ if (isset($_GET['venues'])) {
         $ch = curl_init($ep);
         curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 35, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => 'data=' . urlencode($q), CURLOPT_USERAGENT => 'fodis-borrel (fodis.nl)']);
-        $body = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+        $body = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); $cerr = curl_error($ch); curl_close($ch);
         if ($code === 200 && ($j = json_decode($body, true)) && isset($j['elements'])) { $json = $j; break; }
+        $tried[] = parse_url($ep, PHP_URL_HOST) . ' ' . ($code ?: $cerr);
     }
     if (!$json) {
         if (is_file($cfile)) { echo file_get_contents($cfile); exit; }   // oude cache is beter dan niets
-        fail('Uitgaansgelegenheden konden niet opgehaald worden', 502);
+        out(['error' => 'Uitgaansgelegenheden konden niet opgehaald worden', 'tried' => $tried], 502);
     }
     $KIND = ['restaurant' => 'restaurant', 'cafe' => "caf\u{e9}", 'bar' => 'bar', 'pub' => 'kroeg', 'biergarten' => 'biergarten',
         'nightclub' => 'club', 'karaoke_box' => 'karaoke', 'bowling_alley' => 'bowling', 'escape_game' => 'escaperoom',
