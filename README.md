@@ -10,3 +10,7 @@ Live op https://fodis.nl/fly/. De server haalt elke 5 minuten de nieuwste versie
 ## Zone-alarm (`zone-alarm/`)
 
 Losse telefoon-app: piept als je met de Caddy een zero-emissiezone nadert (schatting op rijrichting en snelheid). Zonegrenzen komen uit OpenStreetMap (Overpass) of uit een geplakte GeoJSON. Hulpmiddel; de borden gelden.
+
+## Startpagina (`apps/`)
+
+Overzicht met links naar alle losse apps: https://wouter-fodis.github.io/vlieg/apps/

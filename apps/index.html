@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Wouters apps</title>
+<meta name="theme-color" content="#14171c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Apps">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Startpagina met alle losse apps. Puur ASCII, net als de rest van de repo. */
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#14171c;color:#f2f2ee;
+  font:16px/1.45 Barlow,system-ui,sans-serif;
+  padding:max(28px,env(safe-area-inset-top)) 18px max(28px,env(safe-area-inset-bottom))}
+main{max-width:560px;margin:0 auto}
+h1{font:800 44px/1 "Barlow Condensed",sans-serif;letter-spacing:.01em;margin:8px 0 4px;text-transform:uppercase}
+.sub{margin:0 0 26px;opacity:.6;font-size:15px}
+.apps{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+a.app{display:flex;align-items:center;gap:16px;padding:16px;border-radius:18px;
+  text-decoration:none;color:var(--ink);background:var(--bg);
+  transition:transform .15s}
+a.app:active{transform:scale(.98)}
+a.app:focus-visible{outline:3px solid #ffc629;outline-offset:3px}
+.ico{flex:0 0 56px;height:56px;border-radius:14px;display:grid;place-items:center;
+  background:var(--ico-bg);color:var(--ico-ink);font:800 26px/1 "Barlow Condensed",sans-serif}
+.ico svg{width:30px;height:30px}
+.txt{min-width:0;flex:1}
+.name{font:800 22px/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.desc{font-size:14px;opacity:.78;margin-top:3px}
+.go{flex:0 0 auto;font-size:22px;opacity:.5}
+.soon{opacity:.55}
+.soon .desc{font-style:italic}
+footer{margin-top:28px;font-size:13px;opacity:.45}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+<main>
+  <h1>Wouters apps</h1>
+  <p class="sub">Alles wat we gemaakt hebben, op &#233;&#233;n plek. Tip: zet deze pagina op je beginscherm.</p>
+
+  <ul class="apps">
+    <li>
+      <a class="app" href="https://fodis.nl/fly/" style="--bg:#e8e6df;--ink:#111;--ico-bg:#111;--ico-ink:#ffc629">
+        <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></span>
+        <span class="txt"><span class="name">DJ Vliegtuig Radio</span>
+          <span class="desc">Welk vliegtuig vliegt er boven je, met de muziek van zijn land.</span></span>
+        <span class="go" aria-hidden="true">&#8250;</span>
+      </a>
+    </li>
+    <li>
+      <a class="app" href="https://fodis.nl/dj-vliegtuig-discovery/" style="--bg:#2a2f38;--ink:#f2f2ee;--ico-bg:#ffc629;--ico-ink:#111">
+        <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3z"/></svg></span>
+        <span class="txt"><span class="name">DJ Vliegtuig Discovery</span>
+          <span class="desc">Nieuwe muziek ontdekken in een genre, gekozen door de vliegtuigen.</span></span>
+        <span class="go" aria-hidden="true">&#8250;</span>
+      </a>
+    </li>
+    <li>
+      <a class="app" href="../regenpak/" style="--bg:#1f4e8c;--ink:#fff;--ico-bg:#ffd84d;--ico-ink:#1f4e8c">
+        <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.5 2 2 6.2 2 11.5h9V19a1.5 1.5 0 0 1-3 0h-2a3.5 3.5 0 0 0 7 0v-7.5h9C22 6.2 17.5 2 12 2z"/></svg></span>
+        <span class="txt"><span class="name">Regenpak?</span>
+          <span class="desc">Ja of nee: moet je regenpak aan voor het komende half uur.</span></span>
+        <span class="go" aria-hidden="true">&#8250;</span>
+      </a>
+    </li>
+    <li>
+      <a class="app" href="../zone-alarm/" style="--bg:#101418;--ink:#f2f2ee;--ico-bg:#2fbf71;--ico-ink:#101418">
+        <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 2 21h20zm0 5 6.5 12h-13zm-1 4v4h2v-4zm0 5v2h2v-2z"/></svg></span>
+        <span class="txt"><span class="name">Milieuzone-alarm</span>
+          <span class="desc">Piept als je met de Caddy een zero-emissiezone nadert.</span></span>
+        <span class="go" aria-hidden="true">&#8250;</span>
+      </a>
+    </li>
+    <li>
+      <!-- Borrel-locatie-app: zet hier de link neer zodra hij online staat en haal class="soon" weg. -->
+      <a class="app soon" href="#" aria-disabled="true" onclick="return false" style="--bg:#5b2a86;--ink:#fff;--ico-bg:#ff8a3d;--ico-ink:#fff">
+        <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3h14l-1 7a6 6 0 0 1-5 5.9V19h3v2H8v-2h3v-3.1A6 6 0 0 1 6 10z"/></svg></span>
+        <span class="txt"><span class="name">Borrel-locatie</span>
+          <span class="desc">Link volgt.</span></span>
+      </a>
+    </li>
+  </ul>
+
+  <footer>Code: <a href="https://github.com/wouter-fodis/vlieg">github.com/wouter-fodis/vlieg</a></footer>
+</main>
+</body>
+</html>
