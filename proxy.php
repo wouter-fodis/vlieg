@@ -1,4 +1,27 @@
 <?php
+// Borrel-app (borrel/ op GitHub Pages): proxy.php?borrel=1 plus de parameters van borrel-api.php.
+// proxy.php wordt altijd uitgerold; borrel-api.php haalt hij zelf van GitHub als die
+// ontbreekt of ouder is dan een uur. Zo hoeft het deployscript op de server niet aangepast.
+if (isset($_GET['borrel'])) {
+    $bf = __DIR__ . '/borrel-api.php';
+    if (!is_file($bf) || filemtime($bf) < time() - 3600) {
+        $ch = curl_init('https://raw.githubusercontent.com/wouter-fodis/vlieg/main/borrel-api.php');
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10, CURLOPT_USERAGENT => 'fodis-borrel']);
+        $body = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+        if ($code === 200 && strpos(ltrim((string)$body), '<?php') === 0 && strpos($body, 'borrel') !== false) {
+            file_put_contents("$bf.tmp", $body, LOCK_EX);
+            rename("$bf.tmp", $bf);                    // in een keer vervangen
+        } elseif (is_file($bf)) {
+            @touch($bf);                               // GitHub even weg: oude versie blijft, over een uur opnieuw
+        }
+    }
+    if (is_file($bf)) { require $bf; exit; }
+    if (($_SERVER['HTTP_ORIGIN'] ?? '') === 'https://wouter-fodis.github.io') header('Access-Control-Allow-Origin: https://wouter-fodis.github.io');
+    header('Content-Type: application/json; charset=utf-8');
+    http_response_code(503);
+    echo '{"error":"De borrel-opslag is nog niet beschikbaar. Probeer het zo nog eens."}';
+    exit;
+}
 // Proxy voor de vliegtuig-app: haalt data op van een paar vaste bronnen,
 // met een korte cache zodat we minder vaak tegen limieten aanlopen
 // en bij een hapering de vorige data teruggeven.

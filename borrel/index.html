@@ -205,9 +205,9 @@ summary{cursor:pointer;font-weight:600}
 <script>
 {
 // Waar borrelen we? Borrels staan op fodis.nl (borrel-api.php), de pagina zelf op GitHub Pages.
-const API = /(^|\.)fodis\.nl$/.test(location.hostname) ? '/fly/borrel-api.php'
-  : /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? '../borrel-api.php'   // lokaal testen
-  : 'https://fodis.nl/fly/borrel-api.php';
+const API = /(^|\.)fodis\.nl$/.test(location.hostname) ? '/fly/proxy.php?borrel=1'
+  : /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? '../proxy.php?borrel=1'   // lokaal testen
+  : 'https://fodis.nl/fly/proxy.php?borrel=1';
 const S={
 ac:['Amsterdam Centraal',52.379,4.900],asl:['Amsterdam Sloterdijk',52.389,4.838],az:['Amsterdam Zuid',52.339,4.872],aa:['Amsterdam Amstel',52.346,4.918],ab:['Amsterdam Bijlmer ArenA',52.312,4.947],
 shl:['Schiphol Airport',52.309,4.762],hlm:['Haarlem',52.387,4.638],zd:['Zaandam',52.439,4.813],amr:['Alkmaar',52.638,4.740],hdr:['Den Helder',52.955,4.761],
@@ -280,7 +280,7 @@ function readHash() {
 async function load() {
   if (!cur) return;
   try {
-    const r = await fetch(`${API}?id=${cur}`, {cache: 'no-store'});
+    const r = await fetch(`${API}&id=${cur}`, {cache: 'no-store'});
     const j = await r.json();
     if (!r.ok || j.error) throw new Error(j.error || 'Fout');
     ev = j; loadErr = ''; remember(ev); status('');
@@ -354,7 +354,7 @@ function venues(st) {
   VEN[st] = 'loading';
   venQueue = venQueue.then(async () => {
     try {
-      const r = await fetch(`${API}?venues=${st}&lat=${S[st][1]}&lon=${S[st][2]}`);
+      const r = await fetch(`${API}&venues=${st}&lat=${S[st][1]}&lon=${S[st][2]}`);
       const j = await r.json();
       if (!r.ok || j.error) throw new Error(j.error);
       VEN[st] = j;
@@ -441,7 +441,7 @@ let sugg = [];
 async function geoSearch() {
   const q = $('jPlace').value.trim(); if (q.length < 2) return;
   $('locMsg').textContent = 'Zoeken...'; $('sugg').innerHTML = '';
-  try { const r = await fetch(`${API}?geo=${encodeURIComponent(q)}`); const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error);
+  try { const r = await fetch(`${API}&geo=${encodeURIComponent(q)}`); const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error);
     sugg = j.results || [];
     $('sugg').innerHTML = sugg.map((p, i) => `<li><button type="button" data-sug="${i}" aria-pressed="false">${esc(p.label)}</button></li>`).join('');
     $('locMsg').textContent = sugg.length ? 'Kies de juiste plek.' : 'Niets gevonden, probeer een plaatsnaam.';
@@ -458,7 +458,7 @@ $('gpsBtn').addEventListener('click', () => {
   $('locMsg').textContent = 'Locatie opvragen...';
   navigator.geolocation.getCurrentPosition(async p => {
     const lat = p.coords.latitude, lon = p.coords.longitude; let place = 'eigen locatie';
-    try { const r = await fetch(`${API}?rev=${lat.toFixed(3)},${lon.toFixed(3)}`); const j = await r.json(); if (j.place) place = j.place; } catch (e) {}
+    try { const r = await fetch(`${API}&rev=${lat.toFixed(3)},${lon.toFixed(3)}`); const j = await r.json(); if (j.place) place = j.place; } catch (e) {}
     $('jPlace').value = place; $('sugg').innerHTML = ''; setLoc({lat, lon, place});
   }, () => { $('locMsg').textContent = 'Locatie niet beschikbaar. Typ een plaats.'; }, {timeout: 10000, maximumAge: 600000});
 });
