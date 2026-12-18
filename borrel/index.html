@@ -258,7 +258,9 @@ const saveMine = () => { try { localStorage.setItem(KEY, JSON.stringify(mine)); 
 const remember = ev => { const m = mine[ev.id] || (mine[ev.id] = {keys: {}}); m.title = ev.title; m.date = ev.date; m.time = ev.time; m.chosen = ev.chosen; saveMine(); };
 
 async function api(body) {
-  const r = await fetch(API, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  let r;
+  try { r = await fetch(API, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}); }
+  catch (e) { throw new Error('De server is niet bereikbaar. Probeer het zo nog eens.'); }   // netwerkfout of API niet uitgerold
   const j = await r.json().catch(() => ({error: 'Onverwacht antwoord van de server'}));
   if (!r.ok || j.error) throw new Error(j.error || 'Er ging iets mis');
   return j;
