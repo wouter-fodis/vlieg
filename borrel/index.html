@@ -407,8 +407,10 @@ const dist = d => d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFi
 function venueHtml(st) {
   const v = VEN[st];
   if (v === 'loading' || !v) return '<div class="ven"><span class="none">Cafes en meer zoeken...</span></div>'.replace('Cafes', 'Caf\u00e9s');
-  if (v === 'error') return '<div class="ven"><span class="none">Gelegenheden konden niet geladen worden.</span></div>';
   const city = S[st][0].replace(/ (Centraal|Centrum|Airport|HS|ArenA)$/, '');
+  // OpenStreetMap even onbereikbaar: dan zoeklinks naar Google Maps per soort
+  const GQ = {eten: 'restaurants', drinken: 'kroegen', dansen: 'clubs', activiteit: 'bowling lasergamen escaperoom'};
+  if (v === 'error') return `<div class="ven"><span class="none">De lijst met gelegenheden is even niet beschikbaar (de kaartdienst is druk). Zoek zelf in de buurt van het station: ${cats.map(k => `<a href="https://www.google.com/maps/search/${encodeURIComponent(GQ[k] + ' bij station ' + S[st][0])}" target="_blank" rel="noopener">${CATS[k].toLowerCase()}</a>`).join(', ')}.</span></div>`;
   return `<div class="ven">${cats.map(k => { const list = (v[k] || []).slice(0, 5);
     return `<div><h4>${CATS[k]}</h4>${list.length ? `<ul>${list.map(p => {
       const href = p.web && /^https:\/\//.test(p.web) ? p.web : `https://www.google.com/maps/search/${encodeURIComponent(p.name + ' ' + city)}`;
