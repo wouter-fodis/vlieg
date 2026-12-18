@@ -217,7 +217,8 @@ function stop($fp, $msg, $code = 400) { flock($fp, LOCK_UN); fclose($fp); fail($
 // Naam, vervoer en vertrekpunt. Bij fiets/auto: locatie afgerond op ~1 km (privacy).
 function guest_fields($in) {
     $name = clean($in['name'] ?? '', 40);
-    $mode = in_array($in['mode'] ?? 'ov', ['ov', 'fiets', 'auto'], true) ? ($in['mode'] ?? 'ov') : 'ov';
+    // 'plaats' = alleen waar je vandaan komt (huidige app); ov/fiets/auto voor oudere aanmeldingen
+    $mode = in_array($in['mode'] ?? 'ov', ['plaats', 'ov', 'fiets', 'auto'], true) ? ($in['mode'] ?? 'ov') : 'ov';
     $n = max(1, min(20, (int)($in['n'] ?? 1)));
     $f = ['name' => $name, 'mode' => $mode, 'n' => $n, 'st' => '', 'lat' => null, 'lon' => null, 'place' => ''];
     if ($mode === 'ov') {
